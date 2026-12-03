@@ -1,0 +1,3103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2026학년도 대구 반야월초등학교 3D (QR코드 멀티플레이 · 채팅 · 미니게임)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background-color: #7dd3fc;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      margin-top: -6px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.75);
+    }
+
+    #crosshair::before {
+      left: 5px;
+      top: 0;
+      width: 2px;
+      height: 12px;
+    }
+
+    #crosshair::after {
+      top: 5px;
+      left: 0;
+      width: 12px;
+      height: 2px;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .top-left-bar {
+      align-self: flex-start;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .view-toggle-group {
+      display: flex;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .view-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .view-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.5);
+    }
+
+    .qr-invite-btn {
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .qr-invite-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .live-badge {
+      background: rgba(15, 23, 42, 0.65);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      color: #fde047;
+    }
+
+    .teleport-box, .minigame-menu-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .teleport-toggle-btn {
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .teleport-toggle-btn:hover {
+      background: #1e3a8a;
+    }
+
+    .minigame-toggle-btn {
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(135deg, #059669, #0284c7);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .minigame-toggle-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .teleport-menu {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 8px;
+      width: 255px;
+      max-height: 52vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .teleport-menu.open {
+      display: flex;
+    }
+
+    .minigame-menu {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 8px;
+      width: 255px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .minigame-menu.open {
+      display: flex;
+    }
+
+    .tp-group-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #93c5fd;
+      margin-top: 5px;
+      margin-bottom: 2px;
+      padding-left: 4px;
+    }
+
+    .tp-item-btn, .mg-item-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.11);
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .tp-item-btn:hover, .tp-item-btn:active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .mg-item-btn:hover, .mg-item-btn:active {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    /* QR 코드 & 멀티플레이어 방 초대 모달 */
+    .qr-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(5px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .qr-modal-backdrop.open {
+      display: flex;
+    }
+
+    .qr-modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #0f172a;
+      border: 2px solid #a855f7;
+      border-radius: 20px;
+      padding: 18px;
+      color: #f8fafc;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .qr-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .qr-modal-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #f3e8ff;
+    }
+
+    .qr-close-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .qr-box-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+    }
+
+    #qrcode-canvas-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+    }
+
+    .qr-room-tag {
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .qr-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .qr-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .qr-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .qr-input {
+      flex: 1;
+      border: 1.5px solid rgba(148, 163, 184, 0.5);
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.9);
+      color: #ffffff;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .qr-action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: #2563eb;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .qr-action-btn.purple {
+      background: #7c3aed;
+    }
+
+    .qr-status-note {
+      font-size: 0.72rem;
+      color: #93c5fd;
+      line-height: 1.4;
+      background: rgba(30, 58, 138, 0.35);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .mg-hud-panel {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #34d399;
+      border-radius: 14px;
+      padding: 8px 16px;
+      color: #ffffff;
+      z-index: 25;
+      pointer-events: auto;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      align-items: center;
+      gap: 14px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .mg-hud-panel.active {
+      display: flex;
+    }
+
+    .mg-exit-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: #ef4444;
+      cursor: pointer;
+    }
+
+    .mg-action-btn {
+      padding: 12px 22px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: 2.5px solid #ffffff;
+      border-radius: 999px;
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.55);
+      display: none;
+    }
+
+    .mg-action-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mg-action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .power-bar-wrap {
+      display: none;
+      width: 150px;
+      height: 13px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #ffffff;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .power-bar-wrap.visible {
+      display: block;
+    }
+
+    .power-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    }
+
+    /* 교내 실시간 채팅 위젯 */
+    .chat-widget {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: 158px;
+      width: 292px;
+      max-width: calc(100vw - 28px);
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      border-radius: 14px;
+      z-index: 24;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(30, 58, 138, 0.9);
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .chat-body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-widget.collapsed .chat-body {
+      display: none;
+    }
+
+    .chat-quick-chips {
+      display: flex;
+      gap: 4px;
+      padding: 5px 7px 2px 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .chat-quick-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-chip {
+      border: 1px solid rgba(147, 197, 253, 0.5);
+      background: rgba(30, 64, 175, 0.45);
+      color: #e0f2fe;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .quick-chip:hover {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .chat-messages {
+      padding: 6px 9px;
+      height: 102px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.74rem;
+      color: #f8fafc;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .chat-msg {
+      line-height: 1.32;
+      word-break: keep-all;
+    }
+
+    .chat-msg .sender {
+      font-weight: 800;
+      color: #93c5fd;
+      margin-right: 4px;
+    }
+
+    .chat-msg.me .sender {
+      color: #fde047;
+    }
+
+    .chat-msg.remote .sender {
+      color: #f472b6;
+    }
+
+    .chat-msg.sys {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .chat-input-row {
+      display: flex;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .chat-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      padding: 7px 9px;
+      font-size: 0.76rem;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .chat-send-btn {
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 0 11px;
+      cursor: pointer;
+    }
+
+    .chat-send-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .top-right-map {
+      align-self: flex-end;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .map-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    #minimap {
+      width: 148px;
+      height: 148px;
+      border-radius: 8px;
+      background: #1e293b;
+      display: block;
+    }
+
+    .map-caption {
+      color: #f8fafc;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .bottom-controls {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .control-cluster-left {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .joystick-zone {
+      width: 118px;
+      height: 118px;
+      background: rgba(255, 255, 255, 0.35);
+      border: 2.5px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .joystick-knob {
+      width: 44px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(15, 23, 42, 0.3);
+      border-radius: 50%;
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .dpad-btn {
+      width: 44px;
+      height: 44px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: #2563eb;
+      transform: scale(0.95);
+    }
+
+    .right-action-pad {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .sprint-btn {
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .sprint-btn.active {
+      background: #ea580c;
+      border-color: #fed7aa;
+      color: #ffffff;
+    }
+
+    .look-pad {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .look-btn {
+      width: 50px;
+      height: 50px;
+      background: rgba(15, 23, 42, 0.68);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .look-btn:active {
+      background: rgba(37, 99, 235, 0.85);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1.5px solid #60a5fa;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+      .chat-widget {
+        width: 235px;
+        bottom: 148px;
+      }
+      .mg-hud-panel {
+        top: auto;
+        bottom: 152px;
+        right: 12px;
+        left: auto;
+        transform: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 7px 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+  <div id="crosshair"></div>
+  <div class="toast-banner" id="toast-banner">이동 완료</div>
+
+  <!-- QR코드 & 멀티플레이어 초대 모달 -->
+  <div class="qr-modal-backdrop" id="qr-modal-backdrop">
+    <div class="qr-modal-card">
+      <div class="qr-modal-header">
+        <span class="qr-modal-title">📱 친구 초대 QR코드 · 실시간 같이하기</span>
+        <button type="button" class="qr-close-btn" id="btn-qr-close">✕</button>
+      </div>
+
+      <div class="qr-box-center">
+        <div id="qrcode-canvas-wrap"></div>
+        <div class="qr-room-tag" id="qr-room-badge">반야월초 방 번호: BANYAWOL</div>
+      </div>
+
+      <div class="qr-field-group">
+        <span class="qr-label">🙋 내 이름 (친구 화면에 표시될 닉네임)</span>
+        <div class="qr-row">
+          <input type="text" class="qr-input" id="mp-nickname-input" maxlength="12" placeholder="예: 5학년 반야월초" />
+          <button type="button" class="qr-action-btn" id="btn-save-nickname">변경</button>
+        </div>
+      </div>
+
+      <div class="qr-field-group">
+        <span class="qr-label">🏫 반야월초 방 코드 (같은 방 코드 입력 시 함께 접속)</span>
+        <div class="qr-row">
+          <input type="text" class="qr-input" id="mp-room-input" maxlength="16" placeholder="예: BANYAWOL" />
+          <button type="button" class="qr-action-btn purple" id="btn-join-room">방 입장</button>
+        </div>
+      </div>
+
+      <div class="qr-field-group">
+        <span class="qr-label">🔗 QR코드에 담긴 초대 주소 (복사해서 카톡·링크 공유)</span>
+        <div class="qr-row">
+          <input type="text" class="qr-input" id="mp-share-url" readonly />
+          <button type="button" class="qr-action-btn" id="btn-copy-link">주소 복사</button>
+        </div>
+      </div>
+
+      <div class="qr-status-note" id="mp-conn-status">
+        🔄 실시간 멀티플레이어 서버 연결 준비 중... 스마트폰 카메라로 위 QR코드를 비추면 친구가 바로 같은 반야월초 운동장으로 들어옵니다!
+      </div>
+    </div>
+  </div>
+
+  <!-- 미니게임 상단 상태 HUD -->
+  <div class="mg-hud-panel" id="mg-hud-panel">
+    <span id="mg-hud-title">🎮 미니게임</span>
+    <span id="mg-hud-score">점수: 0</span>
+    <span id="mg-hud-extra">안내</span>
+    <button type="button" class="mg-exit-btn" id="btn-mg-exit">자유 탐험 복귀</button>
+  </div>
+
+  <!-- 실시간 교내 채팅 위젯 -->
+  <div class="chat-widget" id="chat-widget">
+    <div class="chat-header" id="chat-header">
+      <span id="chat-header-title">💬 반야월초 교내 채팅 (접속자 1명)</span>
+      <span id="chat-toggle-icon">▾</span>
+    </div>
+    <div class="chat-body">
+      <div class="chat-quick-chips">
+        <button type="button" class="quick-chip" data-msg="안녕 반야월초 친구들!">👋 인사하기</button>
+        <button type="button" class="quick-chip" data-msg="축구 승부차기 같이 할 사람!">⚽ 축구하자</button>
+        <button type="button" class="quick-chip" data-msg="야구 홈런 더비 한 판 콜?">⚾ 야구하자</button>
+        <button type="button" class="quick-chip" data-msg="운동장에서 술래잡기 하자!">🏃 술래잡기</button>
+        <button type="button" class="quick-chip" data-msg="오늘 급식실 메뉴 뭐야?">🍱 급식실</button>
+      </div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <form class="chat-input-row" id="chat-form">
+        <input type="text" class="chat-input" id="chat-input" maxlength="60" placeholder="친구들에게 말 걸기 (Enter)..." autocomplete="off" />
+        <button type="submit" class="chat-send-btn">전송</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="top-row">
+      <div class="top-left-bar">
+        <div class="view-toggle-group">
+          <button type="button" class="view-btn active" id="btn-fpv">👁️ 1인칭</button>
+          <button type="button" class="view-btn" id="btn-tpv">🧍 3인칭</button>
+        </div>
+
+        <button type="button" class="qr-invite-btn" id="btn-open-qr">
+          <span>📱 QR코드 친구 초대</span>
+          <span class="live-badge" id="online-count-badge">온라인 1명</span>
+        </button>
+
+        <div class="minigame-menu-box">
+          <button type="button" class="minigame-toggle-btn" id="btn-mg-toggle">🎮 교내 미니게임 ▾</button>
+          <div class="minigame-menu" id="minigame-menu">
+            <button type="button" class="mg-item-btn" data-mg="tag">🏃 반야월초 술래잡기 (90초 추격전)</button>
+            <button type="button" class="mg-item-btn" data-mg="soccer">⚽ 인조잔디 운동장 축구 승부차기</button>
+            <button type="button" class="mg-item-btn" data-mg="baseball">⚾ 운동장 홈런 더비 야구</button>
+          </div>
+        </div>
+
+        <div class="teleport-box">
+          <button type="button" class="teleport-toggle-btn" id="btn-tp-toggle">✨ 구상도 장소 텔레포트 ▾</button>
+          <div class="teleport-menu" id="teleport-menu">
+            <div class="tp-group-title">🏫 대구 동구 안심로49길 70 · 실제 캠퍼스</div>
+            <button type="button" class="tp-item-btn" data-tp="south_gate">🚪 정문 (안심로49길 70 남쪽 출입구)</button>
+            <button type="button" class="tp-item-btn" data-tp="west_gate">🚶 서문 (용계동 · 주차장 방면)</button>
+            <button type="button" class="tp-item-btn" data-tp="road_outside">🛣️ 학교 앞 안심로49길 통학로</button>
+            <button type="button" class="tp-item-btn" data-tp="lobby">🏛️ 본관 1층 중앙 현관 · 교훈비 · 반송</button>
+            <button type="button" class="tp-item-btn" data-tp="stairs_1f">🪜 본관 중앙 계단 (1~4층 이동)</button>
+            <button type="button" class="tp-item-btn" data-tp="field">⚽ 인조잔디 운동장 · 4레인 트랙</button>
+            <button type="button" class="tp-item-btn" data-tp="ansim">🏀 안심관 (동북쪽 다목적 강당·체육관)</button>
+            <button type="button" class="tp-item-btn" data-tp="banyawol">🍱 반야월관 · 급식실 (서북쪽)</button>
+            <button type="button" class="tp-item-btn" data-tp="kinder">🧸 병설유치원 · 유아 놀이터 (서남쪽)</button>
+
+            <div class="tp-group-title">📚 본관 1층 (교무실·도서관·저학년)</div>
+            <button type="button" class="tp-item-btn" data-tp="f1_class">🎒 1층 1·2학년 교실 · 돌봄교실 · 보건실</button>
+            <button type="button" class="tp-item-btn" data-tp="f1_lib">📖 1층 꿈마루 도서관 · 교무실 · 행정실</button>
+
+            <div class="tp-group-title">🔬 본관 2층 (중학년·AI실·연결통로)</div>
+            <button type="button" class="tp-item-btn" data-tp="f2_lobby">🚶 2층 중앙 계단 홀</button>
+            <button type="button" class="tp-item-btn" data-tp="f2_class">🏫 2층 3·4학년 교실</button>
+            <button type="button" class="tp-item-btn" data-tp="f2_ai">💻 2층 영어체험실 · AI교실</button>
+            <button type="button" class="tp-item-btn" data-tp="f2_bridge">🌉 2층 연결통로 (반야월관·과학실)</button>
+
+            <div class="tp-group-title">🎹 본관 3층 · 4층 (고학년·특별실)</div>
+            <button type="button" class="tp-item-btn" data-tp="f3_lobby">🎒 3층 5학년 교실 · 음악실 · 메이커실</button>
+            <button type="button" class="tp-item-btn" data-tp="f4_lobby">🎓 4층 6학년 교실 · 미술실 · 시청각실</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right-map">
+        <div class="map-card" title="클릭하면 장소 텔레포트 메뉴가 열립니다">
+          <canvas id="minimap" width="148" height="148"></canvas>
+          <div class="map-caption" id="map-loc-label">2026학년도 · 본관 1층 중앙 현관</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="control-cluster-left">
+        <div class="joystick-zone" id="joystick-zone">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+
+        <div class="dpad-grid" aria-label="방향 이동 버튼">
+          <div></div>
+          <button type="button" class="dpad-btn" id="move-up" title="이동 (W/▲)">▲</button>
+          <div></div>
+          <button type="button" class="dpad-btn" id="move-left" title="왼쪽 (A)">◀</button>
+          <button type="button" class="dpad-btn" id="move-down" title="이동 (S/▼)">▼</button>
+          <button type="button" class="dpad-btn" id="move-right" title="오른쪽 (D)">▶</button>
+        </div>
+      </div>
+
+      <div class="right-action-pad">
+        <div class="power-bar-wrap" id="power-bar-wrap">
+          <div class="power-bar-fill" id="power-bar-fill"></div>
+        </div>
+        <button type="button" class="mg-action-btn" id="btn-mg-action">⚽ 슛 / 스윙 (Space)</button>
+        <button type="button" class="sprint-btn" id="btn-sprint">🚶 걷기 모드</button>
+        <div class="look-pad">
+          <button type="button" class="look-btn" id="look-left" title="시점 왼쪽 회전 (Q/←)">↺</button>
+          <button type="button" class="look-btn" id="look-right" title="시점 오른쪽 회전 (E/→)">↻</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 실시간 멀티플레이어 동기화 (Firebase Firestore + BroadcastChannel 하이브리드) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, addDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const SHIRT_PALETTE = ['#38bdf8', '#fb7185', '#34d399', '#a78bfa', '#f59e0b', '#f472b6', '#2dd4bf', '#818cf8'];
+    const myColor = SHIRT_PALETTE[Math.floor(Math.random() * SHIRT_PALETTE.length)];
+    const defaultNick = `반야월초_${Math.floor(100 + Math.random() * 900)}`;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialRoom = (urlParams.get('room') || 'BANYAWOL').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 16) || 'BANYAWOL';
+
+    window.BanyawolMP = {
+      uid: 'local_' + Math.random().toString(36).slice(2, 10),
+      nickname: defaultNick,
+      shirtColor: myColor,
+      roomCode: initialRoom,
+      remotePlayers: new Map(),
+      sendChat: null,
+      changeRoom: null,
+      setNickname: null,
+      isCloudReady: false
+    };
+
+    const mpStatusEl = document.getElementById('mp-conn-status');
+    const onlineBadgeEl = document.getElementById('online-count-badge');
+    const chatHeaderTitleEl = document.getElementById('chat-header-title');
+
+    function updateOnlineCounter() {
+      const count = 1 + window.BanyawolMP.remotePlayers.size;
+      if (onlineBadgeEl) onlineBadgeEl.textContent = `온라인 ${count}명`;
+      if (chatHeaderTitleEl) chatHeaderTitleEl.textContent = `💬 반야월초 교내 채팅 (접속자 ${count}명)`;
+    }
+
+    // 동일 기기/브라우저 탭 간 초고속 동기화용 BroadcastChannel
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('banyawol_3d_campus_' + initialRoom);
+      bc.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.uid === window.BanyawolMP.uid) return;
+        if (msg.type === 'pos') {
+          window.BanyawolMP.remotePlayers.set(msg.uid, { ...msg, updatedAt: Date.now() });
+          updateOnlineCounter();
+        } else if (msg.type === 'chat' && window.appendRemoteChat) {
+          window.appendRemoteChat(msg.nickname, msg.text, msg.uid);
+        }
+      };
+    } catch (e) {}
+
+    // Firebase Firestore 실시간 클라우드 멀티플레이어 연동
+    let db = null;
+    let auth = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'banyawol-2026-campus';
+    let unsubPlayers = null;
+    let unsubChats = null;
+    const seenChatIds = new Set();
+
+    async function initCloudMultiplayer() {
+      if (typeof __firebase_config === 'undefined') {
+        if (mpStatusEl) {
+          mpStatusEl.textContent = '📡 로컬 멀티플레이어 활성! 같은 네트워크/링크 공유 및 QR코드로 친구를 초대할 수 있습니다.';
+        }
+        return;
+      }
+
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        if (auth.currentUser) {
+          window.BanyawolMP.uid = auth.currentUser.uid;
+        }
+        window.BanyawolMP.isCloudReady = true;
+        if (mpStatusEl) {
+          mpStatusEl.textContent = '✅ 실시간 클라우드 멀티플레이어 연결 완료! 친구가 QR코드를 찍으면 즉시 같은 운동장에 나타납니다.';
+        }
+        subscribeRoom(window.BanyawolMP.roomCode);
+      } catch (err) {
+        if (mpStatusEl) {
+          mpStatusEl.textContent = '📡 로컬/링크 멀티플레이어 모드로 작동 중입니다. QR코드를 공유해 보세요!';
+        }
+      }
+    }
+
+    function subscribeRoom(roomCode) {
+      if (!db || !auth || !auth.currentUser) return;
+      if (unsubPlayers) unsubPlayers();
+      if (unsubChats) unsubChats();
+      window.BanyawolMP.remotePlayers.clear();
+      updateOnlineCounter();
+
+      const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `banyawol_players_${roomCode}`);
+      unsubPlayers = onSnapshot(playersCol, (snap) => {
+        const now = Date.now();
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (!data || data.uid === window.BanyawolMP.uid) return;
+          if (now - (data.updatedAt || 0) < 25000) {
+            window.BanyawolMP.remotePlayers.set(data.uid, data);
+          } else {
+            window.BanyawolMP.remotePlayers.delete(data.uid);
+          }
+        });
+        updateOnlineCounter();
+      }, () => {});
+
+      const chatsCol = collection(db, 'artifacts', appId, 'public', 'data', `banyawol_chats_${roomCode}`);
+      unsubChats = onSnapshot(chatsCol, (snap) => {
+        const items = [];
+        snap.forEach((docSnap) => {
+          if (!seenChatIds.has(docSnap.id)) {
+            seenChatIds.add(docSnap.id);
+            items.push(docSnap.data());
+          }
+        });
+        items.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        items.forEach((item) => {
+          if (item.uid !== window.BanyawolMP.uid && window.appendRemoteChat) {
+            window.appendRemoteChat(item.nickname, item.text, item.uid);
+          }
+        });
+      }, () => {});
+    }
+
+    window.BanyawolMP.sendChat = async (text) => {
+      const payload = {
+        type: 'chat',
+        uid: window.BanyawolMP.uid,
+        nickname: window.BanyawolMP.nickname,
+        text: text,
+        ts: Date.now()
+      };
+      if (bc) {
+        try { bc.postMessage(payload); } catch (e) {}
+      }
+      if (db && auth && auth.currentUser) {
+        try {
+          const chatsCol = collection(db, 'artifacts', appId, 'public', 'data', `banyawol_chats_${window.BanyawolMP.roomCode}`);
+          await addDoc(chatsCol, payload);
+        } catch (e) {}
+      }
+    };
+
+    window.BanyawolMP.changeRoom = (newRoom) => {
+      const clean = newRoom.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 16) || 'BANYAWOL';
+      window.BanyawolMP.roomCode = clean;
+      window.BanyawolMP.remotePlayers.clear();
+      updateOnlineCounter();
+      if (bc) {
+        try { bc.close(); } catch (e) {}
+        try {
+          bc = new BroadcastChannel('banyawol_3d_campus_' + clean);
+          bc.onmessage = (ev) => {
+            const msg = ev.data;
+            if (!msg || msg.uid === window.BanyawolMP.uid) return;
+            if (msg.type === 'pos') {
+              window.BanyawolMP.remotePlayers.set(msg.uid, { ...msg, updatedAt: Date.now() });
+              updateOnlineCounter();
+            } else if (msg.type === 'chat' && window.appendRemoteChat) {
+              window.appendRemoteChat(msg.nickname, msg.text, msg.uid);
+            }
+          };
+        } catch (e) {}
+      }
+      subscribeRoom(clean);
+    };
+
+    window.BanyawolMP.setNickname = (nick) => {
+      const clean = nick.trim().slice(0, 12);
+      if (clean) window.BanyawolMP.nickname = clean;
+    };
+
+    // 주기적 위치 동기화 (240ms)
+    setInterval(async () => {
+      if (!window.getLocalPlayerSyncState) return;
+      const st = window.getLocalPlayerSyncState();
+      const payload = {
+        type: 'pos',
+        uid: window.BanyawolMP.uid,
+        nickname: window.BanyawolMP.nickname,
+        shirtColor: window.BanyawolMP.shirtColor,
+        x: Number(st.x.toFixed(2)),
+        y: Number(st.y.toFixed(2)),
+        z: Number(st.z.toFixed(2)),
+        yaw: Number(st.yaw.toFixed(2)),
+        floor: st.floor,
+        chatBubble: st.chatBubble || '',
+        updatedAt: Date.now()
+      };
+
+      if (bc) {
+        try { bc.postMessage(payload); } catch (e) {}
+      }
+
+      const now = Date.now();
+      let changed = false;
+      window.BanyawolMP.remotePlayers.forEach((val, key) => {
+        if (now - (val.updatedAt || 0) > 20000) {
+          window.BanyawolMP.remotePlayers.delete(key);
+          changed = true;
+        }
+      });
+      if (changed) updateOnlineCounter();
+
+      if (db && auth && auth.currentUser) {
+        try {
+          const pDoc = doc(db, 'artifacts', appId, 'public', 'data', `banyawol_players_${window.BanyawolMP.roomCode}`, window.BanyawolMP.uid);
+          await setDoc(pDoc, payload);
+        } catch (e) {}
+      }
+    }, 240);
+
+    initCloudMultiplayer();
+  </script>
+
+  <script>
+    // =========================================================
+    // 1. 기본 설정 (대구 동구 안심로49길 70 / 용계동 994 반야월초 실제 구상도)
+    // =========================================================
+    const EYE_HEIGHT = 1.38;
+    const PLAYER_RADIUS = 0.34;
+    const FLOOR_H = 4.0;
+    const MOVE_SPEED = 5.8;
+
+    const state = {
+      currentFloor: 1,
+      cameraMode: 'fpv', // 'fpv': 1인칭, 'tpv': 3인칭
+      player: {
+        x: 0.0, y: 0.0, z: 2.5,
+        vx: 0, vz: 0,
+        yaw: 0.0, pitch: -0.02,
+        gaitPhase: 0,
+        gaitBlend: 0,
+        swayX: 0,
+        bobY: 0,
+        chatBubble: '',
+        chatTimer: 0
+      },
+      minigame: {
+        mode: 'free', // 'free' | 'tag' | 'soccer' | 'baseball'
+        score: 0,
+        timer: 0,
+        caughtCount: 0,
+        soccer: {
+          ballX: 22.0, ballY: 0.22, ballZ: 19.0,
+          ballVx: 0, ballVy: 0, ballVz: 0,
+          gkZ: 19.0, gkDive: 0,
+          charging: false, power: 0, shotInFlight: false, resetTimer: 0,
+          shotsTaken: 0, maxShots: 5
+        },
+        baseball: {
+          pitcherX: 10.0, pitcherZ: 13.5,
+          batterX: 10.0, batterZ: 25.5,
+          ballX: 10.0, ballY: 1.15, ballZ: 13.5,
+          ballVx: 0, ballVy: 0, ballVz: 0,
+          phase: 'ready',
+          phaseTimer: 1.2,
+          swingAnim: 0,
+          pitchesLeft: 5,
+          lastResult: '투구 준비 중...'
+        }
+      }
+    };
+
+    window.getLocalPlayerSyncState = () => ({
+      x: state.player.x,
+      y: state.player.y,
+      z: state.player.z,
+      yaw: state.player.yaw,
+      floor: state.currentFloor,
+      chatBubble: state.player.chatTimer > 0 ? state.player.chatBubble : ''
+    });
+
+    const inputState = {
+      up: false, down: false, left: false, right: false,
+      turnLeft: false, turnRight: false,
+      sprint: false,
+      joyX: 0, joyY: 0
+    };
+
+    const TELEPORT_SPOTS = {
+      south_gate:   { name: '정문 (안심로49길 70 남쪽 출입구)', x: 8.0,   y: 0.0,  z: 36.5,  yaw: 0.0,            floor: 1 },
+      west_gate:    { name: '서문 (용계동 · 주차장 방면)',     x: -39.5, y: 0.0,  z: 24.0,  yaw: -Math.PI * 0.5, floor: 1 },
+      road_outside: { name: '학교 앞 안심로49길 통학로',       x: 8.0,   y: 0.0,  z: 42.5,  yaw: 0.0,            floor: 1 },
+      lobby:        { name: '본관 1층 중앙 현관 · 교훈비',     x: 0.0,   y: 0.0,  z: 2.5,   yaw: 0.0,            floor: 1 },
+      stairs_1f:    { name: '본관 중앙 계단 (1~4층 이동)',     x: 0.0,   y: 0.0,  z: -3.2,  yaw: 0.0,            floor: 1 },
+      field:        { name: '인조잔디 운동장 중앙',            x: 10.0,  y: 0.0,  z: 19.0,  yaw: 0.0,            floor: 1 },
+      ansim:        { name: '안심관 (동북쪽 강당·체육관)',     x: 33.5,  y: 0.0,  z: -1.5,  yaw: 0.0,            floor: 1 },
+      banyawol:     { name: '반야월관 · 급식실 (서북쪽)',      x: -33.5, y: 0.0,  z: -1.5,  yaw: 0.0,            floor: 1 },
+      kinder:       { name: '병설유치원 · 유아 놀이터',        x: -33.0, y: 0.0,  z: 20.5,  yaw: 0.0,            floor: 1 },
+      f1_class:     { name: '1층 1·2학년 교실 · 돌봄·보건실',  x: -14.5, y: 0.0,  z: -7.5,  yaw: 0.2,            floor: 1 },
+      f1_lib:       { name: '1층 꿈마루 도서관 · 교무·행정실', x: 14.5,  y: 0.0,  z: -7.5,  yaw: -0.2,           floor: 1 },
+      f2_lobby:     { name: '2층 중앙 계단 홀',                x: 0.0,   y: 4.0,  z: -3.0,  yaw: 0.0,            floor: 2 },
+      f2_class:     { name: '2층 3·4학년 교실',                x: -14.5, y: 4.0,  z: -7.5,  yaw: 0.2,            floor: 2 },
+      f2_ai:        { name: '2층 영어체험실 · AI교실',         x: 14.5,  y: 4.0,  z: -7.5,  yaw: -0.2,           floor: 2 },
+      f2_bridge:    { name: '2층 연결통로 (반야월관·과학실)',  x: -25.0, y: 4.0,  z: -3.0,  yaw: Math.PI * 0.5,  floor: 2 },
+      f3_lobby:     { name: '3층 5학년 교실 · 음악·메이커실',  x: 0.0,   y: 8.0,  z: -3.0,  yaw: 0.0,            floor: 3 },
+      f4_lobby:     { name: '4층 6학년 교실 · 미술·시청각실',  x: 0.0,   y: 12.0, z: -3.0,  yaw: 0.0,            floor: 4 }
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function teleportTo(spotKey) {
+      const spot = TELEPORT_SPOTS[spotKey];
+      if (!spot) return;
+      const p = state.player;
+      p.x = spot.x;
+      p.y = spot.y;
+      p.z = spot.z;
+      p.yaw = spot.yaw;
+      p.pitch = -0.02;
+      p.vx = 0;
+      p.vz = 0;
+      p.gaitBlend = 0;
+      state.currentFloor = spot.floor;
+      showToast(`✨ ${spot.name}(으)로 이동했습니다!`);
+    }
+
+    // =========================================================
+    // 2. QR코드 친구 초대 모달 & 방 입장 UI 제어
+    // =========================================================
+    const qrBackdrop = document.getElementById('qr-modal-backdrop');
+    const qrWrap = document.getElementById('qrcode-canvas-wrap');
+    const qrRoomBadge = document.getElementById('qr-room-badge');
+    const mpNickInput = document.getElementById('mp-nickname-input');
+    const mpRoomInput = document.getElementById('mp-room-input');
+    const mpShareUrlInput = document.getElementById('mp-share-url');
+
+    function buildInviteUrl(roomCode) {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', roomCode);
+        return u.toString();
+      } catch (e) {
+        return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomCode)}`;
+      }
+    }
+
+    function renderInviteQRCode() {
+      const mp = window.BanyawolMP || { roomCode: 'BANYAWOL', nickname: '반야월초_학생' };
+      const room = mp.roomCode || 'BANYAWOL';
+      const inviteUrl = buildInviteUrl(room);
+
+      qrRoomBadge.textContent = `반야월초 방 코드: ${room}`;
+      mpNickInput.value = mp.nickname;
+      mpRoomInput.value = room;
+      mpShareUrlInput.value = inviteUrl;
+
+      qrWrap.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrWrap, {
+          text: inviteUrl,
+          width: 176,
+          height: 176,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        qrWrap.textContent = inviteUrl;
+      }
+    }
+
+    document.getElementById('btn-open-qr').addEventListener('click', (e) => {
+      e.stopPropagation();
+      renderInviteQRCode();
+      qrBackdrop.classList.add('open');
+    });
+
+    document.getElementById('btn-qr-close').addEventListener('click', () => {
+      qrBackdrop.classList.remove('open');
+    });
+
+    qrBackdrop.addEventListener('click', (e) => {
+      if (e.target === qrBackdrop) qrBackdrop.classList.remove('open');
+    });
+
+    document.getElementById('btn-save-nickname').addEventListener('click', () => {
+      const val = mpNickInput.value.trim();
+      if (!val) return;
+      if (window.BanyawolMP && window.BanyawolMP.setNickname) {
+        window.BanyawolMP.setNickname(val);
+      }
+      showToast(`🙋 닉네임이 [${val}](으)로 변경되었습니다!`);
+    });
+
+    document.getElementById('btn-join-room').addEventListener('click', () => {
+      const val = mpRoomInput.value.trim().toUpperCase();
+      if (!val) return;
+      if (window.BanyawolMP && window.BanyawolMP.changeRoom) {
+        window.BanyawolMP.changeRoom(val);
+      }
+      renderInviteQRCode();
+      appendChatMessage('시스템', `🏫 반야월초 멀티플레이어 방 [${window.BanyawolMP.roomCode}]에 입장했습니다!`, 'sys');
+      showToast(`🏫 [${window.BanyawolMP.roomCode}] 방에 입장했습니다!`);
+    });
+
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      mpShareUrlInput.select();
+      mpShareUrlInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('🔗 초대 링크가 복사되었습니다! 친구에게 보내주세요.');
+      } catch (e) {
+        showToast('🔗 링크를 길게 눌러 복사해주세요.');
+      }
+    });
+
+    // =========================================================
+    // 3. 반야월초 학생 NPC & 교내 실시간 채팅 시스템
+    // =========================================================
+    const STUDENTS = [
+      { id: 's1', name: '4학년 지민', shirt: '#fb7185', x: 6.0,   y: 0.0, z: 14.0, yaw: 0.4,  homeX: 10.0,  homeZ: 16.0, floor: 1, phase: 0.0, caught: false, bubble: '안녕! 인조잔디 운동장 진짜 넓다~', bubbleTimer: 5.5 },
+      { id: 's2', name: '5학년 서준', shirt: '#34d399', x: 18.0,  y: 0.0, z: 21.0, yaw: -1.1, homeX: 19.0,  homeZ: 20.0, floor: 1, phase: 1.5, caught: false, bubble: '축구 승부차기나 야구 한 판 할래?', bubbleTimer: 6.0 },
+      { id: 's3', name: '6학년 하은', shirt: '#a78bfa', x: -11.0, y: 0.0, z: 4.5,  yaw: 2.1,  homeX: -11.0, homeZ: 4.5,  floor: 1, phase: 3.1, caught: false, bubble: '꿈마루 도서관에 신간 도서 들어왔대!', bubbleTimer: 5.0 },
+      { id: 's4', name: '체육부장 민수', shirt: '#f59e0b', x: 31.0,  y: 0.0, z: 2.0,  yaw: 0.8,  homeX: 32.0,  homeZ: 3.0,  floor: 1, phase: 2.2, caught: false, bubble: '안심관 체육관 앞에서 몸 푸는 중!', bubbleTimer: 4.5 },
+      { id: 's5', name: '3학년 도윤', shirt: '#60a5fa', x: -8.0,  y: 4.0, z: -3.2, yaw: -1.5, homeX: -6.0,  homeZ: -3.2, floor: 2, phase: 0.9, caught: false, bubble: '2층 연결통로 건너면 과학실이야!', bubbleTimer: 5.0 },
+      { id: 's6', name: '도서부장 수아', shirt: '#f472b6', x: 8.0,   y: 8.0, z: -3.2, yaw: 1.5,  homeX: 7.0,   homeZ: -3.2, floor: 3, phase: 4.0, caught: false, bubble: '3층 음악실 창밖 뷰가 최고야~', bubbleTimer: 5.0 }
+    ];
+
+    const chatMessagesEl = document.getElementById('chat-messages');
+    const chatWidget = document.getElementById('chat-widget');
+    const chatHeader = document.getElementById('chat-header');
+    const chatToggleIcon = document.getElementById('chat-toggle-icon');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    let isChatFocused = false;
+
+    chatHeader.addEventListener('click', () => {
+      chatWidget.classList.toggle('collapsed');
+      chatToggleIcon.textContent = chatWidget.classList.contains('collapsed') ? '▸' : '▾';
+    });
+
+    chatInput.addEventListener('focus', () => { isChatFocused = true; });
+    chatInput.addEventListener('blur', () => { isChatFocused = false; });
+
+    function appendChatMessage(sender, text, type = 'npc') {
+      const div = document.createElement('div');
+      div.className = `chat-msg ${type}`;
+      if (type === 'sys') {
+        div.textContent = `📢 ${text}`;
+      } else {
+        const span = document.createElement('span');
+        span.className = 'sender';
+        span.textContent = `[${sender}]`;
+        div.appendChild(span);
+        div.appendChild(document.createTextNode(text));
+      }
+      chatMessagesEl.appendChild(div);
+      while (chatMessagesEl.children.length > 45) {
+        chatMessagesEl.removeChild(chatMessagesEl.firstChild);
+      }
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    window.appendRemoteChat = (nickname, text, uid) => {
+      appendChatMessage(nickname || '친구', text, 'remote');
+      if (window.BanyawolMP && window.BanyawolMP.remotePlayers.has(uid)) {
+        const rp = window.BanyawolMP.remotePlayers.get(uid);
+        rp.chatBubble = text;
+        rp.updatedAt = Date.now();
+      }
+    };
+
+    appendChatMessage('시스템', '2026학년도 대구 반야월초등학교(안심로49길 70)에 오신 것을 환영합니다!', 'sys');
+    appendChatMessage('시스템', '왼쪽 위 [📱 QR코드 친구 초대]를 누르면 다른 친구도 QR로 바로 들어올 수 있어요!', 'sys');
+
+    function triggerNpcReply(userText) {
+      const lower = userText.toLowerCase();
+      let speaker = STUDENTS[Math.floor(Math.random() * STUDENTS.length)];
+      let reply = '반야월초 캠퍼스 구경 재미있지? 바르고 슬기롭게 튼튼하게!';
+
+      if (lower.includes('안녕') || lower.includes('반가') || lower.includes('하이')) {
+        speaker = STUDENTS[0];
+        reply = '안녕! 반가워~ 오늘 반야월초에서 신나게 놀자!';
+      } else if (lower.includes('술래') || lower.includes('잡기')) {
+        speaker = STUDENTS[3];
+        reply = '술래잡기 좋지! 왼쪽 위 [교내 미니게임]에서 술래잡기를 눌러봐!';
+      } else if (lower.includes('축구') || lower.includes('골')) {
+        speaker = STUDENTS[1];
+        reply = '축구 승부차기 콜! 동쪽 골대 앞에서 슛 한 번 쏴보자!';
+      } else if (lower.includes('야구') || lower.includes('홈런')) {
+        speaker = STUDENTS[3];
+        reply = '내가 투수로 공 던져줄게! 장외 홈런 한 번 날려봐!';
+      } else if (lower.includes('계단') || lower.includes('2층') || lower.includes('3층') || lower.includes('4층')) {
+        speaker = STUDENTS[4];
+        reply = '본관 중앙 계단으로 2층 연결통로랑 3·4층 교실까지 다 올라갈 수 있어!';
+      } else if (lower.includes('급식') || lower.includes('배고') || lower.includes('밥')) {
+        speaker = STUDENTS[2];
+        reply = '서북쪽 반야월관 1층 급식실에 맛있는 점심 준비되어 있어!';
+      } else if (lower.includes('도서관') || lower.includes('책')) {
+        speaker = STUDENTS[5];
+        reply = '1층 동쪽 반야월 꿈마루 도서관으로 와! 책 읽기 딱 좋아.';
+      }
+
+      setTimeout(() => {
+        speaker.bubble = reply;
+        speaker.bubbleTimer = 6.5;
+        appendChatMessage(speaker.name, reply, 'npc');
+      }, 550);
+    }
+
+    function sendUserChat(msg) {
+      const clean = msg.trim();
+      if (!clean) return;
+      state.player.chatBubble = clean;
+      state.player.chatTimer = 6.0;
+      const myNick = (window.BanyawolMP && window.BanyawolMP.nickname) || '나';
+      appendChatMessage(`${myNick} (나)`, clean, 'me');
+      if (window.BanyawolMP && window.BanyawolMP.sendChat) {
+        window.BanyawolMP.sendChat(clean);
+      }
+      triggerNpcReply(clean);
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = chatInput.value;
+      chatInput.value = '';
+      sendUserChat(msg);
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendUserChat(chip.getAttribute('data-msg') || '');
+      });
+    });
+
+    let ambientChatTimer = 16.0;
+
+    // =========================================================
+    // 4. 반야월초 구상도 기반 물리 충돌 & 1~4층 개방형 계단 엔진
+    // =========================================================
+    const SOLID_BOXES = [];
+
+    function addSolid(cx, cy, cz, w, h, d) {
+      SOLID_BOXES.push([
+        cx - w * 0.5, cy - h * 0.5, cz - d * 0.5,
+        cx + w * 0.5, cy + h * 0.5, cz + d * 0.5
+      ]);
+    }
+
+    // 캠퍼스 외곽 담장 (북쪽 z=-24 / 남쪽 z=39, 정문 x=4~12 개방 / 서쪽 x=-43, 서문 z=20~28 개방 / 동쪽 x=43)
+    addSolid(0, 2.0, -24.0, 88.0, 4.0, 1.0);
+    addSolid(-19.5, 2.0, 39.0, 47.0, 4.0, 1.0);
+    addSolid(27.5, 2.0, 39.0, 31.0, 4.0, 1.0);
+    addSolid(-43.0, 2.0, -2.0, 1.0, 4.0, 44.0);
+    addSolid(-43.0, 2.0, 33.5, 1.0, 4.0, 11.0);
+    addSolid(43.0, 2.0, 7.5, 1.0, 4.0, 63.0);
+
+    // 본관 1~4층 외벽 (x: -24 ~ 24, z: -21 ~ -1)
+    addSolid(0, 8.0, -21.2, 48.4, 16.0, 0.5);
+    addSolid(-24.2, 8.0, -11.0, 0.5, 16.0, 20.4);
+    addSolid(24.2, 8.0, -11.0, 0.5, 16.0, 20.4);
+
+    // 본관 1층 남측 전면 벽 (중앙 현관 x: -3.2 ~ 3.2 개방)
+    addSolid(-13.7, 2.0, -1.0, 21.0, 4.0, 0.4);
+    addSolid(13.7, 2.0, -1.0, 21.0, 4.0, 0.4);
+
+    // 중앙 계단실 좌·우 외벽 (z: -14.2 ~ -5.2 경사로 구간만 벽을 세워 위층 계단참 좌·우 복도 출구 완전 개방)
+    addSolid(-2.6, 8.0, -9.7, 0.4, 16.0, 9.0);
+    addSolid(2.6, 8.0, -9.7, 0.4, 16.0, 9.0);
+    addSolid(0.0, 8.0, -17.4, 5.6, 16.0, 0.4);
+
+    // 1층 서쪽 날개: 1·2학년 통합교실 · 돌봄교실 · 보건실
+    addSolid(-22.5, 2.0, -13.0, 0.4, 4.0, 15.0);
+    addSolid(-8.5, 2.0, -13.0, 0.4, 4.0, 15.0);
+    addSolid(-19.5, 2.0, -5.5, 6.0, 4.0, 0.4);
+    addSolid(-10.5, 2.0, -5.5, 4.0, 4.0, 0.4);
+    [-19.5, -15.5, -11.5].forEach(dx => {
+      [-15.5, -12.5, -9.5].forEach(dz => addSolid(dx, 0.45, dz, 1.2, 0.9, 0.8));
+    });
+
+    // 1층 동쪽 날개: 반야월 꿈마루 도서관 · 교무실 · 행정실
+    addSolid(8.5, 2.0, -13.0, 0.4, 4.0, 15.0);
+    addSolid(22.5, 2.0, -13.0, 0.4, 4.0, 15.0);
+    addSolid(10.5, 2.0, -5.5, 4.0, 4.0, 0.4);
+    addSolid(19.5, 2.0, -5.5, 6.0, 4.0, 0.4);
+    [11.0, 14.5, 18.0, 21.0].forEach(bx => addSolid(bx, 1.5, -19.8, 2.2, 3.0, 0.7));
+    [[13.0, -13.5], [18.5, -13.5], [13.0, -9.5], [18.5, -9.5]].forEach(([tx, tz]) => addSolid(tx, 0.45, tz, 2.2, 0.9, 1.1));
+
+    // 서북쪽 건물: 반야월관 & 급식실
+    addSolid(-33.5, 2.5, -20.0, 13.0, 5.0, 0.4);
+    addSolid(-40.0, 2.5, -12.0, 0.4, 5.0, 16.0);
+    addSolid(-27.0, 2.5, -12.0, 0.4, 5.0, 16.0);
+    addSolid(-37.75, 2.5, -4.0, 4.5, 5.0, 0.4);
+    addSolid(-29.25, 2.5, -4.0, 4.5, 5.0, 0.4);
+    [-15.5, -11.5, -8.0].forEach(gz => addSolid(-33.5, 0.45, gz, 8.5, 0.9, 1.1));
+
+    // 동북쪽 건물: 안심관 다목적 강당·체육관
+    addSolid(33.5, 3.0, -20.0, 13.0, 6.0, 0.4);
+    addSolid(27.0, 3.0, -12.0, 0.4, 6.0, 16.0);
+    addSolid(40.0, 3.0, -12.0, 0.4, 6.0, 16.0);
+    addSolid(29.5, 3.0, -4.0, 5.0, 6.0, 0.4);
+    addSolid(37.5, 3.0, -4.0, 5.0, 6.0, 0.4);
+    addSolid(33.5, 0.5, -18.2, 8.0, 1.0, 2.2);
+
+    // 서남쪽 건물: 반야월초 병설유치원
+    addSolid(-33.0, 2.0, 4.0, 14.0, 4.0, 0.4);
+    addSolid(-40.0, 2.0, 10.0, 0.4, 4.0, 12.0);
+    addSolid(-26.0, 2.0, 10.0, 0.4, 4.0, 12.0);
+    addSolid(-37.25, 2.0, 16.0, 5.5, 4.0, 0.4);
+    addSolid(-28.75, 2.0, 16.0, 5.5, 4.0, 0.4);
+
+    // 운동장 조회대·교목 반송·교훈비·축구 골대·유아 놀이터
+    addSolid(10.0, 0.6, 5.5, 5.6, 1.2, 2.6);
+    addSolid(4.5, 1.5, 5.5, 1.0, 3.0, 1.0);
+    addSolid(-5.5, 0.9, 3.2, 2.2, 1.8, 1.2);
+    addSolid(-12.0, 1.25, 16.4, 0.3, 2.5, 0.3);
+    addSolid(-12.0, 1.25, 21.6, 0.3, 2.5, 0.3);
+    addSolid(32.0, 1.25, 16.4, 0.3, 2.5, 0.3);
+    addSolid(32.0, 1.25, 21.6, 0.3, 2.5, 0.3);
+    addSolid(-21.5, 1.4, 12.0, 1.8, 2.8, 3.2);
+
+    // 2~4층 본관 공통 교실 벽체
+    [2, 3, 4].forEach(fl => {
+      const baseY = (fl - 1) * FLOOR_H;
+      const midY = baseY + 1.9;
+      addSolid(-22.5, midY, -13.0, 0.4, 3.8, 15.0);
+      addSolid(-8.5, midY, -13.0, 0.4, 3.8, 15.0);
+      addSolid(-19.5, midY, -5.5, 6.0, 3.8, 0.4);
+      addSolid(-10.5, midY, -5.5, 4.0, 3.8, 0.4);
+
+      addSolid(8.5, midY, -13.0, 0.4, 3.8, 15.0);
+      addSolid(22.5, midY, -13.0, 0.4, 3.8, 15.0);
+      addSolid(10.5, midY, -5.5, 4.0, 3.8, 0.4);
+      addSolid(19.5, midY, -5.5, 6.0, 3.8, 0.4);
+
+      addSolid(0, baseY + 1.0, -1.0, 48.0, 2.0, 0.4);
+
+      [-19.5, -15.5, -11.5].forEach(dx => {
+        [-15.5, -12.5, -9.5].forEach(dz => addSolid(dx, baseY + 0.45, dz, 1.2, 0.9, 0.8));
+      });
+      [[13.0, -14.0], [18.5, -14.0], [13.0, -9.5], [18.5, -9.5]].forEach(([tx, tz]) => {
+        addSolid(tx, baseY + 0.45, tz, 2.2, 0.9, 1.2);
+      });
+    });
+
+    // 2층 연결통로 난간
+    addSolid(-25.6, 5.2, -5.0, 3.4, 2.4, 0.35);
+    addSolid(-25.6, 5.2, -1.5, 3.4, 2.4, 0.35);
+
+    function getWalkableFloorY(x, z, currentY) {
+      if (x >= -2.35 && x <= 2.35 && z >= -17.1 && z <= -4.6) {
+        const clampedZ = Math.max(-14.2, Math.min(-5.2, z));
+        const ratio = (-5.2 - clampedZ) / 9.0;
+
+        const candidates = [
+          0.0 + ratio * FLOOR_H,
+          4.0 + ratio * FLOOR_H,
+          8.0 + ratio * FLOOR_H
+        ];
+
+        if (z <= -13.8) {
+          candidates.push(4.0, 8.0, 12.0);
+        }
+        if (z >= -5.6) {
+          candidates.push(0.0, 4.0, 8.0, 12.0);
+        }
+
+        let bestY = null;
+        let bestDiff = 999;
+        for (let i = 0; i < candidates.length; i++) {
+          const diff = Math.abs(candidates[i] - currentY);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestY = candidates[i];
+          }
+        }
+        return bestDiff <= 1.15 ? bestY : null;
+      }
+
+      if (currentY >= 10.9) {
+        if (x >= -23.8 && x <= 23.8 && z >= -20.8 && z <= -1.2) return 12.0;
+        return null;
+      }
+      if (currentY >= 6.9) {
+        if (x >= -23.8 && x <= 23.8 && z >= -20.8 && z <= -1.2) return 8.0;
+        return null;
+      }
+      if (currentY >= 2.9) {
+        if (x >= -23.8 && x <= 23.8 && z >= -20.8 && z <= -1.2) return 4.0;
+        if (x >= -27.5 && x <= -23.5 && z >= -4.8 && z <= -1.7) return 4.0;
+        if (x >= -39.6 && x <= -27.2 && z >= -19.6 && z <= -4.2) return 4.0;
+        return null;
+      }
+      if (currentY <= 1.1) {
+        if (x >= -42.5 && x <= 42.5 && z >= -23.5 && z <= 46.5) return 0.0;
+      }
+      return null;
+    }
+
+    function tryMoveEntity(ent, nx, nz) {
+      const nextFloorY = getWalkableFloorY(nx, nz, ent.y);
+      if (nextFloorY === null) return false;
+      if (Math.abs(nextFloorY - ent.y) > 1.15) return false;
+
+      const r = PLAYER_RADIUS;
+      const footY = nextFloorY + 0.14;
+      const headY = nextFloorY + 1.48;
+
+      for (let i = 0; i < SOLID_BOXES.length; i++) {
+        const b = SOLID_BOXES[i];
+        if (nx + r > b[0] && nx - r < b[3] &&
+            nz + r > b[2] && nz - r < b[5] &&
+            headY > b[1] && footY < b[4]) {
+          return false;
+        }
+      }
+
+      ent.x = nx;
+      ent.z = nz;
+      ent.y = nextFloorY;
+      return true;
+    }
+
+    // =========================================================
+    // 5. 3D 렌더링 엔진 (1인칭 & 3인칭 & 원격 멀티플레이어 친구 렌더링)
+    // =========================================================
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    let W = window.innerWidth || 1024;
+    let H = window.innerHeight || 768;
+    let FOV = Math.max(W, H) * 0.70;
+
+    function resizeCanvas() {
+      W = window.innerWidth || document.documentElement.clientWidth || 1024;
+      H = window.innerHeight || document.documentElement.clientHeight || 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      FOV = Math.max(W, H) * 0.70;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const shadeCache = {};
+    function shadeColor(hex, factor) {
+      const key = hex + '_' + factor;
+      if (shadeCache[key]) return shadeCache[key];
+      const num = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * factor)));
+      const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * factor)));
+      const b = Math.min(255, Math.max(0, Math.round((num & 255) * factor)));
+      const res = `rgb(${r},${g},${b})`;
+      shadeCache[key] = res;
+      return res;
+    }
+
+    let camX = 0, camY = EYE_HEIGHT, camZ = 0;
+    let sinY = 0, cosY = 1, sinP = 0, cosP = 1;
+
+    function toCameraSpace(wx, wy, wz) {
+      const dx = wx - camX;
+      const dy = wy - camY;
+      const dz = wz - camZ;
+
+      const rx = dx * cosY + dz * sinY;
+      const rz = -dx * sinY + dz * cosY;
+
+      const cy = dy * cosP + rz * sinP;
+      const cz = -dy * sinP + rz * cosP;
+
+      return [rx, cy, cz];
+    }
+
+    const NEAR_Z = 0.25;
+    function clipPolygonNear(pts) {
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const cur = pts[i];
+        const prev = pts[(i + pts.length - 1) % pts.length];
+        const curIn = cur[2] >= NEAR_Z;
+        const prevIn = prev[2] >= NEAR_Z;
+
+        if (curIn !== prevIn) {
+          const t = (NEAR_Z - prev[2]) / (cur[2] - prev[2]);
+          out.push([
+            prev[0] + (cur[0] - prev[0]) * t,
+            prev[1] + (cur[1] - prev[1]) * t,
+            NEAR_Z
+          ]);
+        }
+        if (curIn) out.push(cur);
+      }
+      return out;
+    }
+
+    const renderQueue = [];
+
+    function pushQuad(pts3D, color, stroke = null) {
+      const cx = (pts3D[0][0] + pts3D[2][0]) * 0.5 - camX;
+      const cz = (pts3D[0][2] + pts3D[2][2]) * 0.5 - camZ;
+      if (cx * cx + cz * cz > 5600) return;
+
+      const camPts = [
+        toCameraSpace(pts3D[0][0], pts3D[0][1], pts3D[0][2]),
+        toCameraSpace(pts3D[1][0], pts3D[1][1], pts3D[1][2]),
+        toCameraSpace(pts3D[2][0], pts3D[2][1], pts3D[2][2]),
+        toCameraSpace(pts3D[3][0], pts3D[3][1], pts3D[3][2])
+      ];
+
+      if (camPts[0][2] < NEAR_Z && camPts[1][2] < NEAR_Z && camPts[2][2] < NEAR_Z && camPts[3][2] < NEAR_Z) {
+        return;
+      }
+
+      const clipped = clipPolygonNear(camPts);
+      if (clipped.length < 3) return;
+
+      const halfW = W * 0.5;
+      const halfH = H * 0.46;
+      const proj = [];
+      let depthSum = 0;
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+
+      for (let i = 0; i < clipped.length; i++) {
+        const p = clipped[i];
+        const invZ = FOV / p[2];
+        const sx = halfW + p[0] * invZ;
+        const sy = halfH - p[1] * invZ;
+        proj.push([sx, sy]);
+        depthSum += p[2];
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+
+      if (maxX < 0 || minX > W || maxY < 0 || minY > H) return;
+
+      renderQueue.push({
+        depth: depthSum / clipped.length,
+        proj: proj,
+        color: color,
+        stroke: stroke
+      });
+    }
+
+    function pushBox(cx, cy, cz, w, h, d, color, skipTop = false, skipBottom = true) {
+      const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+      const x0 = cx - hw, x1 = cx + hw;
+      const y0 = cy - hh, y1 = cy + hh;
+      const z0 = cz - hd, z1 = cz + hd;
+
+      if (!skipTop && camY > y1) {
+        pushQuad([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], shadeColor(color, 1.06));
+      }
+      if (!skipBottom && camY < y0) {
+        pushQuad([[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], shadeColor(color, 0.90));
+      }
+      if (camZ > z1) {
+        pushQuad([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], shadeColor(color, 0.97), 'rgba(15,23,42,0.24)');
+      }
+      if (camZ < z0) {
+        pushQuad([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], shadeColor(color, 0.93), 'rgba(15,23,42,0.24)');
+      }
+      if (camX < x0) {
+        pushQuad([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], shadeColor(color, 0.85), 'rgba(15,23,42,0.24)');
+      }
+      if (camX > x1) {
+        pushQuad([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], shadeColor(color, 0.82), 'rgba(15,23,42,0.24)');
+      }
+    }
+
+    const labelQueue = [];
+    function pushLabel(wx, wy, wz, text, bgColor) {
+      const c = toCameraSpace(wx, wy, wz);
+      if (c[2] < 0.8 || c[2] > 35) return;
+      const invZ = FOV / c[2];
+      const sx = W * 0.5 + c[0] * invZ;
+      const sy = H * 0.46 - c[1] * invZ;
+      if (sx < -60 || sx > W + 60 || sy < -30 || sy > H + 30) return;
+      labelQueue.push({ depth: c[2], sx: sx, sy: sy, text: text, bgColor: bgColor });
+    }
+
+    function drawStudentCharacter(px, py, pz, yaw, phase, blend, shirtCol, hatCol, tagMark = false) {
+      const sY = Math.sin(yaw);
+      const cY = Math.cos(yaw);
+      const bounceY = py + Math.abs(Math.sin(phase)) * 0.045 * blend;
+      const swing = Math.sin(phase) * 0.22 * blend;
+
+      const rotPt = (lx, ly, lz) => [
+        px + lx * cY + lz * sY,
+        bounceY + ly,
+        pz - lx * sY + lz * cY
+      ];
+
+      const pushRotBox = (cx, cy, cz, w, h, d, col) => {
+        const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+        const p000 = rotPt(cx - hw, cy - hh, cz - hd);
+        const p100 = rotPt(cx + hw, cy - hh, cz - hd);
+        const p101 = rotPt(cx + hw, cy - hh, cz + hd);
+        const p001 = rotPt(cx - hw, cy - hh, cz + hd);
+        const p010 = rotPt(cx - hw, cy + hh, cz - hd);
+        const p110 = rotPt(cx + hw, cy + hh, cz - hd);
+        const p111 = rotPt(cx + hw, cy + hh, cz + hd);
+        const p011 = rotPt(cx - hw, cy + hh, cz + hd);
+
+        pushQuad([p010, p110, p111, p011], shadeColor(col, 1.06));
+        pushQuad([p001, p101, p111, p011], shadeColor(col, 0.96), 'rgba(15,23,42,0.2)');
+        pushQuad([p100, p000, p010, p110], shadeColor(col, 0.92), 'rgba(15,23,42,0.2)');
+        pushQuad([p000, p001, p011, p010], shadeColor(col, 0.86), 'rgba(15,23,42,0.2)');
+        pushQuad([p101, p100, p110, p111], shadeColor(col, 0.84), 'rgba(15,23,42,0.2)');
+      };
+
+      pushRotBox(-0.11, 0.30, swing * 0.45, 0.14, 0.58, 0.16, '#1e3a8a');
+      pushRotBox(0.11, 0.30, -swing * 0.45, 0.14, 0.58, 0.16, '#1e3a8a');
+      pushRotBox(-0.11, 0.05, swing * 0.45 - 0.03, 0.15, 0.10, 0.22, '#ffffff');
+      pushRotBox(0.11, 0.05, -swing * 0.45 - 0.03, 0.15, 0.10, 0.22, '#ffffff');
+      pushRotBox(0, 0.84, 0, 0.40, 0.52, 0.24, shirtCol);
+      pushRotBox(0, 0.86, 0.17, 0.30, 0.38, 0.14, tagMark ? '#ef4444' : '#f97316');
+      pushRotBox(-0.27, 0.82, -swing * 0.5, 0.12, 0.46, 0.14, '#fde68a');
+      pushRotBox(0.27, 0.82, swing * 0.5, 0.12, 0.46, 0.14, '#fde68a');
+      pushRotBox(0, 1.28, 0, 0.34, 0.34, 0.34, '#fed7aa');
+      pushRotBox(0, 1.44, 0, 0.36, 0.10, 0.36, hatCol);
+    }
+
+    // =========================================================
+    // 6. 대구 반야월초등학교 실제 구상도 3D 월드 구축
+    // =========================================================
+    function buildMultiFloorWorld() {
+      renderQueue.length = 0;
+      labelQueue.length = 0;
+
+      const p = state.player;
+      const rightCamX = Math.cos(p.yaw);
+      const rightCamZ = -Math.sin(p.yaw);
+      const fwdCamX = -Math.sin(p.yaw);
+      const fwdCamZ = -Math.cos(p.yaw);
+
+      if (state.cameraMode === 'tpv') {
+        const targetDist = 3.1;
+        const targetHeight = 2.15 + Math.max(-0.4, -p.pitch * 1.4);
+        let desiredCamX = p.x - fwdCamX * targetDist;
+        let desiredCamZ = p.z - fwdCamZ * targetDist;
+        let desiredCamY = p.y + targetHeight;
+
+        desiredCamX = Math.max(-41.5, Math.min(41.5, desiredCamX));
+        desiredCamZ = Math.max(-20.4, Math.min(45.5, desiredCamZ));
+        const ceilLimit = (state.currentFloor * FLOOR_H) - 0.35;
+        if (state.currentFloor >= 2 || desiredCamZ < -1.0) {
+          desiredCamY = Math.min(ceilLimit, desiredCamY);
+        }
+
+        camX = desiredCamX;
+        camY = desiredCamY;
+        camZ = desiredCamZ;
+      } else {
+        camX = p.x + rightCamX * p.swayX;
+        camY = p.y + EYE_HEIGHT + p.bobY;
+        camZ = p.z + rightCamZ * p.swayX;
+      }
+
+      sinY = Math.sin(p.yaw);
+      cosY = Math.cos(p.yaw);
+      sinP = Math.sin(p.pitch);
+      cosP = Math.cos(p.pitch);
+
+      const curFloor = state.currentFloor;
+
+      const horizonY = H * 0.46 + Math.tan(p.pitch) * FOV;
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, Math.max(100, horizonY));
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (horizonY < H) {
+        ctx.fillStyle = '#86efac';
+        ctx.fillRect(0, Math.max(0, horizonY), W, H - Math.max(0, horizonY));
+      }
+
+      for (let gx = -42; gx < 42; gx += 12) {
+        for (let gz = -24; gz < 47; gz += 12) {
+          const x1 = Math.min(43, gx + 12);
+          const z1 = Math.min(47, gz + 12);
+          let floorCol = '#cbd5e1';
+          if (gz >= 39) floorCol = '#475569';
+          else if (gx >= -24 && gx < 24 && gz >= -24 && gz < 0) floorCol = '#e2e8f0';
+          else if (gx >= -42 && gx < -24 && gz >= 0 && gz < 39) floorCol = '#bae6fd';
+          else if (gx >= -18 && gx < 36 && gz >= 4 && gz < 36) floorCol = '#e7c697';
+          pushQuad([[gx, 0, gz], [x1, 0, gz], [x1, 0, z1], [gx, 0, z1]], floorCol);
+        }
+      }
+      for (let rx = -38; rx <= 38; rx += 8) {
+        pushQuad([[rx, 0.02, 42.8], [rx + 4, 0.02, 42.8], [rx + 4, 0.02, 43.2], [rx, 0.02, 43.2]], '#facc15');
+      }
+      for (let cx = 4.5; cx <= 11.5; cx += 1.4) {
+        pushQuad([[cx, 0.02, 40.0], [cx + 0.8, 0.02, 40.0], [cx + 0.8, 0.02, 46.0], [cx, 0.02, 46.0]], '#ffffff');
+      }
+
+      pushBox(0, 1.4, -24.0, 86.0, 2.8, 0.5, '#94a3b8');
+      pushBox(-19.5, 1.4, 39.0, 47.0, 2.8, 0.5, '#94a3b8');
+      pushBox(27.5, 1.4, 39.0, 31.0, 2.8, 0.5, '#94a3b8');
+      pushBox(-43.0, 1.4, -2.0, 0.5, 2.8, 44.0, '#94a3b8');
+      pushBox(-43.0, 1.4, 33.5, 0.5, 2.8, 11.0, '#94a3b8');
+      pushBox(43.0, 1.4, 7.5, 0.5, 2.8, 63.0, '#94a3b8');
+
+      pushBox(4.0, 1.8, 39.0, 1.0, 3.6, 1.0, '#1e3a8a');
+      pushBox(12.0, 1.8, 39.0, 1.0, 3.6, 1.0, '#1e3a8a');
+      pushLabel(8.0, 2.8, 38.6, '🚪 대구 반야월초등학교 정문 (안심로49길 70)', '#1e3a8a');
+
+      pushBox(-43.0, 1.8, 20.0, 1.0, 3.6, 1.0, '#475569');
+      pushBox(-43.0, 1.8, 28.0, 1.0, 3.6, 1.0, '#475569');
+      pushLabel(-42.4, 2.6, 24.0, '🚶 서문 (용계동 · 주차장 방면)', '#334155');
+
+      // 중앙 연결 계단 (1층 <-> 2층 <-> 3층 <-> 4층 + 계단참 좌·우 개방)
+      for (let fl = 1; fl <= 3; fl++) {
+        const baseY = (fl - 1) * FLOOR_H;
+        const steps = 26;
+        for (let s = 0; s < steps; s++) {
+          const sy0 = baseY + (s / steps) * FLOOR_H;
+          const sy1 = baseY + ((s + 1) / steps) * FLOOR_H;
+          const sz0 = -5.2 - (s / steps) * 9.0;
+          const sz1 = -5.2 - ((s + 1) / steps) * 9.0;
+          const stepCol = s % 2 === 0 ? '#e2e8f0' : '#cbd5e1';
+          pushQuad([[-2.3, sy1, sz1], [2.3, sy1, sz1], [2.3, sy1, sz0], [-2.3, sy1, sz0]], stepCol, 'rgba(15,23,42,0.14)');
+          pushQuad([[-2.3, sy0, sz0], [2.3, sy0, sz0], [2.3, sy1, sz0], [-2.3, sy1, sz0]], '#64748b');
+          pushQuad([[2.3, sy0, sz1], [-2.3, sy0, sz1], [-2.3, sy1, sz1], [2.3, sy1, sz1]], '#94a3b8');
+        }
+        pushQuad([[-2.3, baseY + FLOOR_H, -17.1], [2.3, baseY + FLOOR_H, -17.1], [2.3, baseY + FLOOR_H, -14.2], [-2.3, baseY + FLOOR_H, -14.2]], '#f1f5f9');
+        pushQuad([[-2.22, baseY + 0.9, -5.2], [-2.22, baseY + FLOOR_H + 0.9, -14.2], [-2.22, baseY + FLOOR_H + 1.02, -14.2], [-2.22, baseY + 1.02, -5.2]], '#d97706');
+        pushQuad([[2.22, baseY + 0.9, -5.2], [2.22, baseY + FLOOR_H + 0.9, -14.2], [2.22, baseY + FLOOR_H + 1.02, -14.2], [2.22, baseY + 1.02, -5.2]], '#d97706');
+        pushLabel(0, baseY + 2.3, -5.2, `🪜 ${fl}층 → ${fl + 1}층 올라가는 계단`, '#d97706');
+        pushLabel(0, baseY + FLOOR_H + 2.4, -15.6, `⬅️ 서쪽 교실 · ${fl + 1}층 복도 · 동쪽 교실 ➡️`, '#1e3a8a');
+      }
+      pushBox(-2.6, 8.0, -9.7, 0.35, 16.0, 9.0, '#fef3c7');
+      pushBox(2.6, 8.0, -9.7, 0.35, 16.0, 9.0, '#fef3c7');
+      pushBox(0.0, 8.0, -17.4, 5.6, 16.0, 0.35, '#fef3c7');
+
+      [2, 3, 4].forEach(fl => {
+        const ySlab = (fl - 1) * FLOOR_H;
+        pushQuad([[-24, ySlab, -21], [-2.4, ySlab, -21], [-2.4, ySlab, -5.2], [-24, ySlab, -5.2]], '#e5a965');
+        pushQuad([[2.4, ySlab, -21], [24, ySlab, -21], [24, ySlab, -5.2], [2.4, ySlab, -5.2]], '#f1f5f9');
+        pushQuad([[-24, ySlab, -5.2], [24, ySlab, -5.2], [24, ySlab, -1.0], [-24, ySlab, -1.0]], '#e2e8f0');
+        pushQuad([[-2.4, ySlab, -21], [2.4, ySlab, -21], [2.4, ySlab, -17.0], [-2.4, ySlab, -17.0]], '#e2e8f0');
+
+        if (curFloor === fl) {
+          const ceilY = ySlab + 3.85;
+          pushQuad([[-24, ceilY, -21], [24, ceilY, -21], [24, ceilY, -1.0], [-24, ceilY, -1.0]], '#f8fafc');
+          for (let lx = -18; lx <= 18; lx += 6) {
+            pushQuad([[lx - 1.1, ceilY - 0.04, -3.4], [lx + 1.1, ceilY - 0.04, -3.4], [lx + 1.1, ceilY - 0.04, -2.8], [lx - 1.1, ceilY - 0.04, -2.8]], '#fef08a');
+          }
+        }
+      });
+      pushQuad([[-24.4, 16.0, -21.4], [24.4, 16.0, -21.4], [24.4, 16.0, -0.8], [-24.4, 16.0, -0.8]], '#475569');
+      pushBox(0, 16.6, -1.0, 12.6, 1.5, 0.6, '#1e3a8a');
+      pushLabel(0, 16.6, -0.4, '🏫 2026학년도 대구 반야월초등학교 본관 (지상 4층)', '#1e3a8a');
+
+      pushBox(0, 8.0, -21.2, 48.4, 16.0, 0.4, '#fef3c7');
+      pushBox(-24.2, 8.0, -11.0, 0.4, 16.0, 20.4, '#fef3c7');
+      pushBox(24.2, 8.0, -11.0, 0.4, 16.0, 20.4, '#fef3c7');
+
+      pushQuad([[-27.2, 4.0, -4.8], [-24.0, 4.0, -4.8], [-24.0, 4.0, -1.7], [-27.2, 4.0, -1.7]], '#bae6fd', '#0284c7');
+      pushQuad([[-27.2, 4.0, -4.8], [-24.0, 4.0, -4.8], [-24.0, 5.4, -4.8], [-27.2, 5.4, -4.8]], 'rgba(125, 211, 252, 0.6)', '#0284c7');
+      pushQuad([[-24.0, 4.0, -1.7], [-27.2, 4.0, -1.7], [-27.2, 5.4, -1.7], [-24.0, 5.4, -1.7]], 'rgba(125, 211, 252, 0.6)', '#0284c7');
+      pushQuad([[-27.4, 7.6, -5.0], [-23.8, 7.6, -5.0], [-23.8, 7.6, -1.5], [-27.4, 7.6, -1.5]], '#38bdf8');
+      pushLabel(-25.6, 5.8, -1.2, '🌉 2층 연결통로 (반야월관·과학실)', '#0284c7');
+
+      if (curFloor === 1) {
+        pushBox(-22.5, 2.0, -13.0, 0.35, 4.0, 15.0, '#fde68a');
+        pushBox(-8.5, 2.0, -13.0, 0.35, 4.0, 15.0, '#fde68a');
+        pushBox(-19.5, 2.0, -5.5, 6.0, 4.0, 0.35, '#fde68a');
+        pushBox(-10.5, 2.0, -5.5, 4.0, 4.0, 0.35, '#fde68a');
+        pushBox(-14.5, 3.2, -5.5, 4.0, 1.6, 0.35, '#fde68a');
+        pushLabel(-14.5, 3.0, -5.1, '🎒 1층 1·2학년 통합교실 · 돌봄·보건실', '#1d4ed8');
+        pushBox(-15.5, 1.85, -20.8, 5.6, 1.7, 0.12, '#15803d');
+        [-19.5, -15.5, -11.5].forEach(dx => {
+          [-15.5, -12.5, -9.5].forEach(dz => {
+            pushBox(dx, 0.66, dz, 1.2, 0.07, 0.72, '#fde68a');
+            pushBox(dx, 0.33, dz, 1.05, 0.60, 0.56, '#94a3b8');
+          });
+        });
+
+        pushBox(8.5, 2.0, -13.0, 0.35, 4.0, 15.0, '#fef3c7');
+        pushBox(22.5, 2.0, -13.0, 0.35, 4.0, 15.0, '#fef3c7');
+        pushBox(10.5, 2.0, -5.5, 4.0, 4.0, 0.35, '#fef3c7');
+        pushBox(19.5, 2.0, -5.5, 6.0, 4.0, 0.35, '#fef3c7');
+        pushBox(14.5, 3.2, -5.5, 4.0, 1.6, 0.35, '#fde68a');
+        pushLabel(14.5, 3.0, -5.1, '📖 1층 꿈마루 도서관 · 교무·행정실', '#7c3aed');
+        pushQuad([[10.5, 0.02, -18.0], [20.5, 0.02, -18.0], [20.5, 0.02, -7.5], [10.5, 0.02, -7.5]], '#dc2626');
+        [11.0, 14.5, 18.0, 21.0].forEach(bx => pushBox(bx, 1.5, -19.8, 2.2, 3.0, 0.65, '#78350f'));
+        [[13.0, -13.5], [18.5, -13.5], [13.0, -9.5], [18.5, -9.5]].forEach(([tx, tz]) => {
+          pushBox(tx, 0.68, tz, 2.2, 0.12, 1.1, '#fef3c7');
+          pushBox(tx, 0.34, tz, 1.8, 0.62, 0.85, '#92400e');
+        });
+      }
+
+      pushBox(-13.7, 2.0, -1.0, 21.0, 4.0, 0.35, '#fef3c7');
+      pushBox(13.7, 2.0, -1.0, 21.0, 4.0, 0.35, '#fef3c7');
+      pushBox(0, 3.2, -1.0, 6.4, 1.6, 0.35, '#fde68a');
+      if (curFloor === 1) {
+        pushLabel(0, 3.0, -0.6, '🏛️ 본관 중앙 현관 (안쪽 계단으로 2·3·4층 이동)', '#16a34a');
+      }
+
+      const floorRoomLabels = {
+        2: { left: '🏫 2층 3·4학년 교실', right: '💻 2층 영어체험실·AI교실', leftCol: '#2563eb', rightCol: '#ea580c' },
+        3: { left: '🎒 3층 5학년 교실', right: '🎹 3층 음악실·메이커실', leftCol: '#16a34a', rightCol: '#db2777' },
+        4: { left: '🎓 4층 6학년 교실', right: '🎨 4층 미술실·시청각실', leftCol: '#0284c7', rightCol: '#7c3aed' }
+      };
+
+      [2, 3, 4].forEach(fl => {
+        const baseY = (fl - 1) * FLOOR_H;
+        const midY = baseY + 1.9;
+        const info = floorRoomLabels[fl];
+
+        pushBox(-22.5, midY, -13.0, 0.35, 3.8, 15.0, '#fef3c7');
+        pushBox(-8.5, midY, -13.0, 0.35, 3.8, 15.0, '#fef3c7');
+        pushBox(-19.5, midY, -5.5, 6.0, 3.8, 0.35, '#fef3c7');
+        pushBox(-10.5, midY, -5.5, 4.0, 3.8, 0.35, '#fef3c7');
+        pushBox(-14.5, baseY + 3.1, -5.5, 4.0, 1.4, 0.35, '#fde68a');
+
+        pushBox(8.5, midY, -13.0, 0.35, 3.8, 15.0, '#fde68a');
+        pushBox(22.5, midY, -13.0, 0.35, 3.8, 15.0, '#fde68a');
+        pushBox(10.5, midY, -5.5, 4.0, 3.8, 0.35, '#fde68a');
+        pushBox(19.5, midY, -5.5, 6.0, 3.8, 0.35, '#fde68a');
+        pushBox(14.5, baseY + 3.1, -5.5, 4.0, 1.4, 0.35, '#fde68a');
+
+        if (curFloor === fl) {
+          pushLabel(-14.5, baseY + 2.8, -5.1, info.left, info.leftCol);
+          pushLabel(14.5, baseY + 2.8, -5.1, info.right, info.rightCol);
+          pushBox(-15.5, baseY + 1.85, -20.8, 5.6, 1.7, 0.12, '#15803d');
+          [-19.5, -15.5, -11.5].forEach(dx => {
+            [-15.5, -12.5, -9.5].forEach(dz => {
+              pushBox(dx, baseY + 0.66, dz, 1.2, 0.07, 0.72, '#fde68a');
+              pushBox(dx, baseY + 0.33, dz, 1.05, 0.60, 0.56, '#94a3b8');
+            });
+          });
+          [[13.0, -14.0], [18.5, -14.0], [13.0, -9.5], [18.5, -9.5]].forEach(([tx, tz]) => {
+            pushBox(tx, baseY + 0.66, tz, 2.2, 0.12, 1.2, '#fde68a');
+            pushBox(tx, baseY + 0.32, tz, 1.8, 0.60, 0.9, '#78350f');
+          });
+        }
+
+        pushBox(0, baseY + 0.5, -1.0, 48.0, 1.0, 0.35, '#fef3c7');
+        pushBox(0, baseY + 3.4, -1.0, 48.0, 0.8, 0.35, '#fef3c7');
+        [-20, -14, -8, -2, 2, 8, 14, 20].forEach(wx => {
+          pushBox(wx, baseY + 2.0, -1.0, 0.45, 2.0, 0.42, '#b45309');
+        });
+      });
+
+      // 서북쪽: 반야월관 · 급식실 · 2층 과학실
+      pushQuad([[-40, 0.02, -20], [-27, 0.02, -20], [-27, 0.02, -4], [-40, 0.02, -4]], '#e0f2fe');
+      pushQuad([[-40, 4.0, -20], [-27, 4.0, -20], [-27, 4.0, -4], [-40, 4.0, -4]], '#bae6fd');
+      pushQuad([[-40.2, 7.8, -20.2], [-26.8, 7.8, -20.2], [-26.8, 7.8, -3.8], [-40.2, 7.8, -3.8]], '#38bdf8');
+      pushBox(-33.5, 3.9, -20.0, 13.0, 7.8, 0.35, '#e0f2fe');
+      pushBox(-40.0, 3.9, -12.0, 0.35, 7.8, 16.0, '#e0f2fe');
+      pushBox(-27.0, 3.9, -12.0, 0.35, 7.8, 16.0, '#e0f2fe');
+      pushBox(-37.75, 3.9, -4.0, 4.5, 7.8, 0.35, '#e0f2fe');
+      pushBox(-29.25, 3.9, -4.0, 4.5, 7.8, 0.35, '#e0f2fe');
+      pushBox(-33.5, 5.2, -4.0, 4.0, 5.2, 0.35, '#bae6fd');
+      [-15.5, -11.5, -8.0].forEach(gz => {
+        pushBox(-33.5, 0.68, gz, 8.5, 0.12, 1.1, '#38bdf8');
+        pushBox(-33.5, 0.34, gz, 8.0, 0.62, 0.85, '#64748b');
+      });
+      pushLabel(-33.5, 4.2, -3.4, '🍱 반야월관 · 급식실 (2층 과학실)', '#0284c7');
+
+      // 동북쪽: 안심관 다목적 강당·체육관
+      pushQuad([[27, 0.02, -20], [40, 0.02, -20], [40, 0.02, -4], [27, 0.02, -4]], '#fed7aa');
+      pushQuad([[26.8, 6.0, -20.2], [40.2, 6.0, -20.2], [40.2, 6.0, -3.8], [26.8, 6.0, -3.8]], '#ea580c');
+      pushBox(33.5, 3.0, -20.0, 13.0, 6.0, 0.35, '#fef3c7');
+      pushBox(27.0, 3.0, -12.0, 0.35, 6.0, 16.0, '#fef3c7');
+      pushBox(40.0, 3.0, -12.0, 0.35, 6.0, 16.0, '#fef3c7');
+      pushBox(29.5, 3.0, -4.0, 5.0, 6.0, 0.35, '#fef3c7');
+      pushBox(37.5, 3.0, -4.0, 5.0, 6.0, 0.35, '#fef3c7');
+      pushBox(33.5, 4.6, -4.0, 4.0, 2.8, 0.35, '#fde68a');
+      pushBox(33.5, 0.45, -18.2, 8.0, 0.9, 2.2, '#92400e');
+      pushLabel(33.5, 3.8, -3.4, '🏀 안심관 (다목적 강당 · 체육관)', '#c2410c');
+
+      // 서남쪽: 반야월초 병설유치원
+      pushQuad([[-40, 0.02, 4], [-26, 0.02, 4], [-26, 0.02, 16], [-40, 0.02, 16]], '#fef9c3');
+      pushQuad([[-40.2, 4.0, 3.8], [-25.8, 4.0, 3.8], [-25.8, 4.0, 16.2], [-40.2, 4.0, 16.2]], '#f472b6');
+      pushBox(-33.0, 2.0, 4.0, 14.0, 4.0, 0.35, '#fce7f3');
+      pushBox(-40.0, 2.0, 10.0, 0.35, 4.0, 12.0, '#fce7f3');
+      pushBox(-26.0, 2.0, 10.0, 0.35, 4.0, 12.0, '#fce7f3');
+      pushBox(-37.25, 2.0, 16.0, 5.5, 4.0, 0.35, '#fce7f3');
+      pushBox(-28.75, 2.0, 16.0, 5.5, 4.0, 0.35, '#fce7f3');
+      pushBox(-33.0, 3.2, 16.0, 3.0, 1.6, 0.35, '#fbcfe8');
+      pushLabel(-33.0, 3.0, 16.5, '🧸 반야월초등학교 병설유치원', '#db2777');
+
+      // 중앙~동남쪽 인조잔디 운동장, 4레인 육상 트랙, 교훈비, 반송, 개나리, 놀이터
+      pushQuad([[-14.0, 0.015, 7.0], [34.0, 0.015, 7.0], [34.0, 0.015, 31.0], [-14.0, 0.015, 31.0]], '#e11d48');
+      pushQuad([[-12.0, 0.02, 9.0], [32.0, 0.02, 9.0], [32.0, 0.02, 29.0], [-12.0, 0.02, 29.0]], '#22c55e');
+      pushQuad([[9.85, 0.03, 9.0], [10.15, 0.03, 9.0], [10.15, 0.03, 29.0], [9.85, 0.03, 29.0]], '#ffffff');
+      pushBox(-11.8, 1.25, 19.0, 0.22, 2.5, 5.2, '#ffffff');
+      pushBox(31.8, 1.25, 19.0, 0.22, 2.5, 5.2, '#ffffff');
+
+      pushBox(10.0, 0.55, 5.5, 5.4, 1.1, 2.4, '#cbd5e1');
+      pushBox(10.0, 1.15, 5.5, 5.6, 0.12, 2.6, '#3b82f6');
+
+      pushBox(-5.5, 0.35, 3.2, 2.2, 0.7, 1.2, '#94a3b8');
+      pushBox(-5.5, 1.25, 3.2, 1.3, 1.3, 0.45, '#475569');
+      pushLabel(-5.5, 2.2, 3.2, '🪨 교훈비: 바르고 슬기롭게 튼튼하게', '#334155');
+
+      pushBox(4.5, 1.2, 5.5, 0.85, 2.4, 0.85, '#78350f');
+      pushBox(4.5, 3.0, 5.5, 5.2, 1.3, 5.0, '#166534');
+      pushBox(4.5, 3.9, 5.5, 3.6, 1.1, 3.4, '#15803d');
+      pushLabel(4.5, 5.0, 5.5, '🌲 반야월 반송 (교목)', '#15803d');
+      pushBox(1.8, 0.45, 5.5, 2.4, 0.9, 1.4, '#facc15');
+      pushLabel(1.8, 1.35, 5.5, '🌼 개나리 (교화)', '#ca8a04');
+
+      pushBox(-21.5, 1.4, 11.4, 1.8, 2.8, 1.8, '#ef4444');
+      pushBox(-21.5, 0.7, 13.4, 1.2, 1.4, 2.4, '#facc15');
+
+      // 미니게임 전용 3D 기물
+      const mg = state.minigame;
+      if (mg.mode === 'soccer') {
+        const sc = mg.soccer;
+        pushQuad([[21.7, 0.03, 18.7], [22.3, 0.03, 18.7], [22.3, 0.03, 19.3], [21.7, 0.03, 19.3]], '#ffffff');
+        pushBox(sc.ballX, sc.ballY, sc.ballZ, 0.42, 0.42, 0.42, '#ffffff');
+        pushBox(sc.ballX, sc.ballY + 0.08, sc.ballZ, 0.44, 0.25, 0.25, '#1e293b');
+        drawStudentCharacter(31.2, 0.0, sc.gkZ, Math.PI * 0.5, sc.gkDive * 3, Math.abs(sc.gkDive), '#facc15', '#dc2626', false);
+        pushLabel(31.2, 1.85, sc.gkZ, '🧤 골키퍼 (반야월초 대표)', '#dc2626');
+      } else if (mg.mode === 'baseball') {
+        const bb = mg.baseball;
+        pushQuad([[9.6, 0.03, 25.1], [10.4, 0.03, 25.1], [10.4, 0.03, 25.9], [9.6, 0.03, 25.9]], '#ffffff');
+        pushQuad([[9.4, 0.03, 12.9], [10.6, 0.03, 12.9], [10.6, 0.03, 14.1], [9.4, 0.03, 14.1]], '#d97706');
+        drawStudentCharacter(bb.pitcherX, 0.0, bb.pitcherZ, 0.0, 0, 0, '#ef4444', '#1e3a8a', false);
+        pushLabel(bb.pitcherX, 1.85, bb.pitcherZ, '⚾ 투수 (체육부장 민수)', '#1e3a8a');
+        pushBox(bb.ballX, bb.ballY, bb.ballZ, 0.22, 0.22, 0.22, '#ffffff');
+        pushBox(bb.ballX, bb.ballY, bb.ballZ, 0.24, 0.08, 0.08, '#dc2626');
+        const batOffsetZ = bb.swingAnim > 0 ? -0.45 : 0.25;
+        pushBox(bb.batterX + 0.65, 1.05, bb.batterZ + batOffsetZ, 0.14, 0.14, 1.15, '#d97706');
+      }
+
+      // 반야월초 NPC 학생들 렌더링
+      for (let i = 0; i < STUDENTS.length; i++) {
+        const st = STUDENTS[i];
+        if (mg.mode === 'tag' && st.caught) continue;
+        const isTagTarget = mg.mode === 'tag' && !st.caught;
+        drawStudentCharacter(st.x, st.y, st.z, st.yaw, st.phase, 1.0, st.shirt, isTagTarget ? '#ef4444' : '#facc15', isTagTarget);
+
+        if (st.bubbleTimer > 0 && st.bubble) {
+          pushLabel(st.x, st.y + 2.15, st.z, `💬 ${st.name}: ${st.bubble}`, '#1e3a8a');
+        } else {
+          pushLabel(
+            st.x, st.y + 1.85, st.z,
+            isTagTarget ? `🏃 ${st.name} (잡아라!)` : st.name,
+            isTagTarget ? '#dc2626' : '#0f766e'
+          );
+        }
+      }
+
+      // 실시간 멀티플레이어 원격 접속 친구들 렌더링 (QR코드 등으로 들어온 실제 유저!)
+      if (window.BanyawolMP && window.BanyawolMP.remotePlayers) {
+        const tWalk = performance.now() * 0.008;
+        window.BanyawolMP.remotePlayers.forEach((rp) => {
+          drawStudentCharacter(rp.x || 0, rp.y || 0, rp.z || 2.5, rp.yaw || 0, tWalk, 0.4, rp.shirtColor || '#ec4899', '#fde047', false);
+          if (rp.chatBubble) {
+            pushLabel(rp.x, (rp.y || 0) + 2.15, rp.z, `💬 ${rp.nickname || '친구'}: ${rp.chatBubble}`, '#db2777');
+          } else {
+            pushLabel(rp.x, (rp.y || 0) + 1.85, rp.z, `👤 ${rp.nickname || '접속 친구'}`, '#7c3aed');
+          }
+        });
+      }
+
+      // 3인칭 모드일 때 내 캐릭터 렌더링
+      if (state.cameraMode === 'tpv') {
+        const myShirt = (window.BanyawolMP && window.BanyawolMP.shirtColor) || '#38bdf8';
+        drawStudentCharacter(p.x, p.y, p.z, p.yaw, p.gaitPhase, p.gaitBlend, myShirt, '#facc15', false);
+        if (p.chatTimer > 0 && p.chatBubble) {
+          pushLabel(p.x, p.y + 2.15, p.z, `💬 나: ${p.chatBubble}`, '#2563eb');
+        }
+      }
+
+      renderQueue.sort((a, b) => b.depth - a.depth);
+      for (let i = 0; i < renderQueue.length; i++) {
+        const item = renderQueue[i];
+        const pts = item.proj;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]);
+        ctx.closePath();
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        if (item.stroke) {
+          ctx.strokeStyle = item.stroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      labelQueue.sort((a, b) => b.depth - a.depth);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < labelQueue.length; i++) {
+        const lb = labelQueue[i];
+        const tw = ctx.measureText(lb.text).width + 16;
+        ctx.fillStyle = lb.bgColor;
+        ctx.beginPath();
+        ctx.roundRect(lb.sx - tw * 0.5, lb.sy - 11, tw, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(lb.text, lb.sx, lb.sy);
+      }
+    }
+
+    // =========================================================
+    // 7. 반야월초 실제 구상도 미니맵 (우측 상단)
+    // =========================================================
+    const minimap = document.getElementById('minimap');
+    const mctx = minimap.getContext('2d');
+    const mapLocLabel = document.getElementById('map-loc-label');
+
+    function getCurrentZoneName() {
+      const p = state.player;
+      const fl = state.currentFloor;
+      if (fl === 2) {
+        if (p.x <= -27.0) return '2층 반야월관·과학실';
+        if (p.x <= -23.8) return '2층 연결통로';
+        if (p.z <= -5.5 && p.x <= -8.5) return '2층 3·4학년 교실';
+        if (p.z <= -5.5 && p.x >= 8.5) return '2층 영어·AI실';
+        return '2층 본관 중앙 복도';
+      }
+      if (fl === 3) {
+        if (p.z <= -5.5 && p.x <= -8.5) return '3층 5학년 교실';
+        if (p.z <= -5.5 && p.x >= 8.5) return '3층 음악·메이커실';
+        return '3층 본관 중앙 복도';
+      }
+      if (fl === 4) {
+        if (p.z <= -5.5 && p.x <= -8.5) return '4층 6학년 교실';
+        if (p.z <= -5.5 && p.x >= 8.5) return '4층 미술·시청각실';
+        return '4층 본관 중앙 복도';
+      }
+      if (p.z >= 39.0) return '안심로49길 통학로';
+      if (p.x >= -2.5 && p.x <= 2.5 && p.z >= -17.2 && p.z <= -5.2) return '중앙 계단 (1~4층 통로)';
+      if (p.z <= -5.5 && p.x >= -24 && p.x <= -8.5) return '1층 1·2학년·보건실';
+      if (p.z <= -5.5 && p.x >= 8.5 && p.x <= 24) return '1층 꿈마루 도서관';
+      if (p.x >= 26.5 && p.z <= -3.5) return '안심관 (강당·체육관)';
+      if (p.x <= -26.5 && p.z <= -3.5) return '반야월관 · 급식실';
+      if (p.x <= -25.5 && p.z >= 3.5 && p.z <= 16.5) return '병설유치원';
+      if (p.x >= -14.0 && p.x <= 34.0 && p.z >= 7.0 && p.z <= 31.0) return '인조잔디 운동장';
+      if (p.z >= 34.0 && p.x >= 2.0 && p.x <= 14.0) return '정문 (안심로49길 70)';
+      if (p.x <= -38.0 && p.z >= 19.0 && p.z <= 29.0) return '서문 (용계동 방면)';
+      if (p.z <= -1.0) return '1층 본관 복도';
+      return '본관 중앙 현관·교훈비 앞';
+    }
+
+    function drawMinimap() {
+      const mw = minimap.width;
+      const mh = minimap.height;
+      mctx.clearRect(0, 0, mw, mh);
+
+      const toMX = (wx) => ((wx + 43) / 86) * mw;
+      const toMY = (wz) => ((wz + 24) / 71) * mh;
+
+      mctx.fillStyle = '#334155';
+      mctx.fillRect(0, 0, mw, mh);
+
+      mctx.fillStyle = '#1e293b';
+      mctx.fillRect(0, toMY(39), mw, (8 / 71) * mh);
+
+      mctx.fillStyle = '#e11d48';
+      mctx.fillRect(toMX(-14), toMY(7), (48 / 86) * mw, (24 / 71) * mh);
+      mctx.fillStyle = '#22c55e';
+      mctx.fillRect(toMX(-12), toMY(9), (44 / 86) * mw, (20 / 71) * mh);
+
+      mctx.fillStyle = state.currentFloor >= 2 ? '#fbbf24' : '#fef3c7';
+      mctx.fillRect(toMX(-24), toMY(-21), (48 / 86) * mw, (20 / 71) * mh);
+      mctx.strokeStyle = '#92400e';
+      mctx.lineWidth = 1;
+      mctx.strokeRect(toMX(-24), toMY(-21), (48 / 86) * mw, (20 / 71) * mh);
+
+      mctx.fillStyle = '#f97316';
+      mctx.fillRect(toMX(-2.4), toMY(-17.1), (4.8 / 86) * mw, (11.9 / 71) * mh);
+
+      mctx.fillStyle = '#bae6fd';
+      mctx.fillRect(toMX(-40), toMY(-20), (13 / 86) * mw, (16 / 71) * mh);
+
+      mctx.fillStyle = '#38bdf8';
+      mctx.fillRect(toMX(-27.2), toMY(-4.8), (3.2 / 86) * mw, (3.1 / 71) * mh);
+
+      mctx.fillStyle = '#fed7aa';
+      mctx.fillRect(toMX(27), toMY(-20), (13 / 86) * mw, (16 / 71) * mh);
+
+      mctx.fillStyle = '#fbcfe8';
+      mctx.fillRect(toMX(-40), toMY(4), (14 / 86) * mw, (12 / 71) * mh);
+
+      mctx.fillStyle = '#60a5fa';
+      mctx.fillRect(toMX(4), toMY(37.5), (8 / 86) * mw, (2 / 71) * mh);
+      mctx.fillRect(toMX(-43), toMY(20), (2 / 86) * mw, (8 / 71) * mh);
+
+      mctx.font = 'bold 7.2px sans-serif';
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillStyle = '#1e293b';
+      mctx.fillText('본관(1~4F)', toMX(0), toMY(-11));
+      mctx.fillText('반야월관', toMX(-33.5), toMY(-12));
+      mctx.fillText('안심관', toMX(33.5), toMY(-12));
+      mctx.fillText('유치원', toMX(-33), toMY(10));
+      mctx.fillStyle = '#ffffff';
+      mctx.fillText('운동장', toMX(10), toMY(19));
+
+      // NPC 친구 점 표시
+      for (let i = 0; i < STUDENTS.length; i++) {
+        const st = STUDENTS[i];
+        if (state.minigame.mode === 'tag' && st.caught) continue;
+        mctx.fillStyle = state.minigame.mode === 'tag' ? '#facc15' : '#38bdf8';
+        mctx.beginPath();
+        mctx.arc(toMX(st.x), toMY(st.z), 2.6, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      // 원격 멀티플레이어 친구 점 표시 (보라색 점)
+      if (window.BanyawolMP && window.BanyawolMP.remotePlayers) {
+        window.BanyawolMP.remotePlayers.forEach((rp) => {
+          mctx.fillStyle = '#e879f9';
+          mctx.beginPath();
+          mctx.arc(toMX(rp.x || 0), toMY(rp.z || 0), 3.4, 0, Math.PI * 2);
+          mctx.fill();
+        });
+      }
+
+      const p = state.player;
+      const px = toMX(p.x);
+      const py = toMY(p.z);
+      const dirX = -Math.sin(p.yaw);
+      const dirY = -Math.cos(p.yaw);
+      const ang = Math.atan2(dirY, dirX);
+
+      mctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+      mctx.beginPath();
+      mctx.moveTo(px, py);
+      mctx.arc(px, py, 16, ang - 0.55, ang + 0.55);
+      mctx.closePath();
+      mctx.fill();
+
+      mctx.fillStyle = '#ef4444';
+      mctx.beginPath();
+      mctx.arc(px, py, 4.0, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1.5;
+      mctx.stroke();
+
+      mapLocLabel.textContent = `2026학년도 · ${getCurrentZoneName()}`;
+    }
+
+    // =========================================================
+    // 8. 3가지 교내 미니게임 로직 (술래잡기 · 축구 승부차기 · 야구 홈런 더비)
+    // =========================================================
+    const mgHudPanel = document.getElementById('mg-hud-panel');
+    const mgHudTitle = document.getElementById('mg-hud-title');
+    const mgHudScore = document.getElementById('mg-hud-score');
+    const mgHudExtra = document.getElementById('mg-hud-extra');
+    const btnMgAction = document.getElementById('btn-mg-action');
+    const powerBarWrap = document.getElementById('power-bar-wrap');
+    const powerBarFill = document.getElementById('power-bar-fill');
+
+    function startMinigame(mode) {
+      const mg = state.minigame;
+      mg.mode = mode;
+      mg.score = 0;
+
+      if (mode === 'free') {
+        mgHudPanel.classList.remove('active');
+        btnMgAction.classList.remove('visible');
+        powerBarWrap.classList.remove('visible');
+        STUDENTS.forEach(st => { st.caught = false; });
+        showToast('🏫 자유 탐험 모드로 돌아왔습니다.');
+        return;
+      }
+
+      mgHudPanel.classList.add('active');
+
+      if (mode === 'tag') {
+        mg.timer = 90.0;
+        mg.caughtCount = 0;
+        btnMgAction.classList.remove('visible');
+        powerBarWrap.classList.remove('visible');
+        const spawnSpots = [
+          { x: 14.0, y: 0.0, z: 16.0, floor: 1 },
+          { x: 24.0, y: 0.0, z: 24.0, floor: 1 },
+          { x: -16.0, y: 0.0, z: 3.5, floor: 1 },
+          { x: 33.5, y: 0.0, z: -2.0, floor: 1 },
+          { x: -12.0, y: 4.0, z: -3.2, floor: 2 },
+          { x: 12.0, y: 8.0, z: -3.2, floor: 3 }
+        ];
+        STUDENTS.forEach((st, idx) => {
+          st.caught = false;
+          const sp = spawnSpots[idx % spawnSpots.length];
+          st.x = sp.x; st.y = sp.y; st.z = sp.z; st.floor = sp.floor;
+          st.bubble = '잡아봐라~ 메롱!';
+          st.bubbleTimer = 5.0;
+        });
+        teleportTo('field');
+        appendChatMessage('시스템', '🏃 [반야월초 술래잡기] 시작! 90초 안에 6명의 친구들을 터치해서 잡으세요!', 'sys');
+        showToast('🏃 술래잡기 시작! 미니맵의 노란 점을 추격하세요!');
+      } else if (mode === 'soccer') {
+        mg.soccer.shotsTaken = 0;
+        btnMgAction.classList.add('visible');
+        btnMgAction.textContent = '⚽ 슛 차기 (길게 눌러 파워 조절)';
+        powerBarWrap.classList.add('visible');
+        resetSoccerRound();
+        appendChatMessage('시스템', '⚽ [운동장 축구 승부차기] 5번의 슈팅 기회! 길게 눌렀다 떼어 골키퍼를 뚫으세요!', 'sys');
+        showToast('⚽ 승부차기 시작! 슛 버튼 또는 Space바를 누르세요!');
+      } else if (mode === 'baseball') {
+        mg.baseball.pitchesLeft = 5;
+        btnMgAction.classList.add('visible');
+        btnMgAction.textContent = '⚾ 배트 스윙 (Space)';
+        powerBarWrap.classList.remove('visible');
+        resetBaseballRound();
+        appendChatMessage('시스템', '⚾ [운동장 홈런 더비] 5구 승부! 공이 홈플레이트에 올 때 스윙하세요!', 'sys');
+        showToast('⚾ 홈런 더비 시작! 공이 다가올 때 스윙하세요!');
+      }
+    }
+
+    function resetSoccerRound() {
+      const p = state.player;
+      p.x = 20.5; p.y = 0.0; p.z = 19.0;
+      p.yaw = -Math.PI * 0.5;
+      p.pitch = -0.04;
+      state.currentFloor = 1;
+
+      const sc = state.minigame.soccer;
+      sc.ballX = 22.0; sc.ballY = 0.22; sc.ballZ = 19.0;
+      sc.ballVx = 0; sc.ballVy = 0; sc.ballVz = 0;
+      sc.gkZ = 19.0; sc.gkDive = 0;
+      sc.charging = false; sc.power = 0; sc.shotInFlight = false; sc.resetTimer = 0;
+      powerBarFill.style.width = '0%';
+    }
+
+    function beginSoccerCharge() {
+      const sc = state.minigame.soccer;
+      if (state.minigame.mode !== 'soccer' || sc.shotInFlight || sc.resetTimer > 0) return;
+      sc.charging = true;
+    }
+
+    function releaseSoccerShot() {
+      const sc = state.minigame.soccer;
+      if (state.minigame.mode !== 'soccer' || !sc.charging) return;
+      sc.charging = false;
+      sc.shotInFlight = true;
+      sc.shotsTaken++;
+      const p = state.player;
+      const shotSpeed = 13.0 + sc.power * 14.0;
+      sc.ballVx = -Math.sin(p.yaw) * shotSpeed;
+      sc.ballVz = -Math.cos(p.yaw) * shotSpeed;
+      sc.ballVy = 2.2 + sc.power * 3.8;
+      sc.gkDive = (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.65);
+    }
+
+    function resetBaseballRound() {
+      const p = state.player;
+      p.x = 9.1; p.y = 0.0; p.z = 25.5;
+      p.yaw = 0.0; p.pitch = 0.02;
+      state.currentFloor = 1;
+
+      const bb = state.minigame.baseball;
+      bb.ballX = 10.0; bb.ballY = 1.15; bb.ballZ = 13.5;
+      bb.ballVx = 0; bb.ballVy = 0; bb.ballVz = 0;
+      bb.phase = 'ready';
+      bb.phaseTimer = 1.2;
+      bb.swingAnim = 0;
+      bb.lastResult = `투수 와인드업 중... (남은 공 ${bb.pitchesLeft}개)`;
+    }
+
+    function swingBaseballBat() {
+      const bb = state.minigame.baseball;
+      if (state.minigame.mode !== 'baseball') return;
+      bb.swingAnim = 0.35;
+      if (bb.phase !== 'pitching') return;
+
+      const distZ = Math.abs(bb.ballZ - 25.2);
+      if (distZ <= 2.3) {
+        bb.phase = 'hit';
+        bb.pitchesLeft--;
+        const accuracy = 1.0 - (distZ / 2.3);
+        const launchSpeed = 15.0 + accuracy * 19.0;
+        const angle = (Math.random() - 0.5) * 0.55;
+        bb.ballVx = Math.sin(angle) * launchSpeed;
+        bb.ballVz = -Math.cos(angle) * launchSpeed;
+        bb.ballVy = 5.5 + accuracy * 8.5;
+
+        if (accuracy >= 0.78) {
+          state.minigame.score += 100;
+          bb.lastResult = '🎆 장외 홈런!! (+100점)';
+          showToast('🎆 대단해요! 본관 지붕을 넘기는 장외 홈런!');
+          appendChatMessage('체육부장 민수', '와아!! 반야월초 장외 홈런이다!!', 'npc');
+        } else if (accuracy >= 0.45) {
+          state.minigame.score += 50;
+          bb.lastResult = '🔥 2루타 장타! (+50점)';
+          showToast('🔥 깔끔한 2루타! (+50점)');
+        } else {
+          state.minigame.score += 20;
+          bb.lastResult = '👏 내야 안타! (+20점)';
+          showToast('👏 안타 성공! (+20점)');
+        }
+      } else {
+        bb.lastResult = '💨 헛스윙! 공이 홈플레이트에 올 때 누르세요';
+      }
+    }
+
+    function updateMinigamesAndNpcs(dt) {
+      const p = state.player;
+      const mg = state.minigame;
+
+      if (p.chatTimer > 0) p.chatTimer -= dt;
+
+      ambientChatTimer -= dt;
+      if (ambientChatTimer <= 0) {
+        ambientChatTimer = 18.0 + Math.random() * 12.0;
+        const lines = [
+          [STUDENTS[0], '오늘 체육 시간에 인조잔디 운동장에서 달리기 했어!'],
+          [STUDENTS[2], '본관 4층 6학년 교실 올라가면 운동장이 한눈에 보여~'],
+          [STUDENTS[3], '안심관 강당에서 피구 시합할 친구 구함!'],
+          [STUDENTS[4], '2층 연결통로 건너면 반야월관 과학실이 바로 나와!']
+        ];
+        const pick = lines[Math.floor(Math.random() * lines.length)];
+        pick[0].bubble = pick[1];
+        pick[0].bubbleTimer = 5.5;
+        appendChatMessage(pick[0].name, pick[1], 'npc');
+      }
+
+      for (let i = 0; i < STUDENTS.length; i++) {
+        const st = STUDENTS[i];
+        if (st.bubbleTimer > 0) st.bubbleTimer -= dt;
+        if (mg.mode === 'tag' && st.caught) continue;
+
+        if (mg.mode === 'tag') {
+          const dx = st.x - p.x;
+          const dz = st.z - p.z;
+          const dist = Math.hypot(dx, dz);
+
+          if (Math.abs(st.y - p.y) < 1.5 && dist < 1.35) {
+            st.caught = true;
+            mg.caughtCount++;
+            mg.score += 100;
+            showToast(`🎉 ${st.name} 터치 성공! (${mg.caughtCount}/${STUDENTS.length}명)`);
+            appendChatMessage(st.name, '앗, 잡혔다! 빠르네~', 'npc');
+            if (mg.caughtCount >= STUDENTS.length) {
+              const bonus = Math.round(mg.timer) * 5;
+              mg.score += bonus;
+              showToast(`🏆 모든 친구를 잡았습니다! 시간 보너스 +${bonus}점!`);
+              appendChatMessage('시스템', `🏆 술래잡기 클리어! 최종 점수: ${mg.score}점`, 'sys');
+              startMinigame('free');
+              return;
+            }
+            continue;
+          }
+
+          let moveYaw = st.yaw;
+          if (Math.abs(st.y - p.y) < 2.0 && dist < 12.0 && dist > 0.1) {
+            moveYaw = Math.atan2(-dx, -dz);
+          } else if (Math.random() < 0.03) {
+            moveYaw += (Math.random() - 0.5) * 1.4;
+          }
+          st.yaw = moveYaw;
+          const spd = 3.9;
+          const nx = st.x - Math.sin(st.yaw) * spd * dt;
+          const nz = st.z - Math.cos(st.yaw) * spd * dt;
+          if (!tryMoveEntity(st, nx, nz)) {
+            st.yaw += Math.PI * 0.65;
+          }
+          st.phase += dt * 10.5;
+        } else {
+          if (Math.random() < 0.02) {
+            st.yaw += (Math.random() - 0.5) * 1.2;
+          }
+          const spd = 1.6;
+          const nx = st.x - Math.sin(st.yaw) * spd * dt;
+          const nz = st.z - Math.cos(st.yaw) * spd * dt;
+          if (Math.hypot(nx - st.homeX, nz - st.homeZ) > 7.5 || !tryMoveEntity(st, nx, nz)) {
+            st.yaw += Math.PI * 0.7;
+          }
+          st.phase += dt * 6.5;
+        }
+      }
+
+      if (mg.mode === 'tag') {
+        mg.timer -= dt;
+        mgHudTitle.textContent = '🏃 반야월초 술래잡기';
+        mgHudScore.textContent = `검거: ${mg.caughtCount}/${STUDENTS.length}명 (${mg.score}점)`;
+        mgHudExtra.textContent = `남은 시간: ${Math.max(0, Math.ceil(mg.timer))}초`;
+        if (mg.timer <= 0) {
+          showToast(`⏰ 시간 종료! 총 ${mg.caughtCount}명을 잡았습니다 (${mg.score}점)`);
+          appendChatMessage('시스템', `⏰ 술래잡기 종료! 검거: ${mg.caughtCount}명 / 점수: ${mg.score}점`, 'sys');
+          startMinigame('free');
+        }
+      } else if (mg.mode === 'soccer') {
+        const sc = mg.soccer;
+        mgHudTitle.textContent = '⚽ 축구 승부차기';
+        mgHudScore.textContent = `득점: ${mg.score} / ${sc.shotsTaken}회 (총 ${sc.maxShots}회)`;
+
+        if (sc.charging) {
+          sc.power = Math.min(1.0, sc.power + dt * 1.35);
+          powerBarFill.style.width = `${Math.round(sc.power * 100)}%`;
+          mgHudExtra.textContent = `슈팅 파워: ${Math.round(sc.power * 100)}%`;
+        } else if (!sc.shotInFlight && sc.resetTimer <= 0) {
+          sc.gkZ = 19.0 + Math.sin(performance.now() * 0.0032) * 1.8;
+          mgHudExtra.textContent = '좌우 시점으로 코스를 노리고 슛 버튼을 길게 누르세요!';
+        }
+
+        if (sc.shotInFlight) {
+          sc.ballX += sc.ballVx * dt;
+          sc.ballZ += sc.ballVz * dt;
+          sc.ballY += sc.ballVy * dt;
+          sc.ballVy -= 9.8 * dt;
+          if (sc.ballY < 0.22) {
+            sc.ballY = 0.22;
+            sc.ballVy = Math.abs(sc.ballVy) * 0.45;
+          }
+          sc.gkZ = Math.max(16.6, Math.min(21.4, sc.gkZ + sc.gkDive * 3.1 * dt));
+
+          if (Math.abs(sc.ballX - 31.2) < 0.65 && Math.abs(sc.ballZ - sc.gkZ) < 0.78 && sc.ballY < 1.65) {
+            sc.shotInFlight = false;
+            sc.resetTimer = 1.5;
+            mgHudExtra.textContent = '🧤 아깝다! 골키퍼가 막아냈습니다!';
+            showToast('🧤 골키퍼 슈퍼 세이브!');
+          } else if (sc.ballX >= 31.8) {
+            sc.shotInFlight = false;
+            sc.resetTimer = 1.6;
+            if (sc.ballZ >= 16.4 && sc.ballZ <= 21.6 && sc.ballY <= 2.45) {
+              mg.score += 1;
+              mgHudExtra.textContent = '⚽ 골인!! 나이스 슛!';
+              showToast('⚽ GOAL!! 멋진 슈팅입니다!');
+              appendChatMessage('5학년 서준', `와! 나이스 골!! 현재 ${mg.score}골째야!`, 'npc');
+            } else {
+              mgHudExtra.textContent = '💨 골대를 살짝 벗어났습니다!';
+              showToast('💨 아쉽게 골대를 벗어났습니다!');
+            }
+          }
+        }
+
+        if (sc.resetTimer > 0) {
+          sc.resetTimer -= dt;
+          if (sc.resetTimer <= 0) {
+            if (sc.shotsTaken >= sc.maxShots) {
+              showToast(`🏆 승부차기 종료! 5회 중 ${mg.score}골 성공!`);
+              appendChatMessage('시스템', `⚽ 축구 승부차기 결과: ${mg.score} / ${sc.maxShots} 골!`, 'sys');
+              startMinigame('free');
+            } else {
+              resetSoccerRound();
+            }
+          }
+        }
+      } else if (mg.mode === 'baseball') {
+        const bb = mg.baseball;
+        mgHudTitle.textContent = '⚾ 운동장 홈런 더비';
+        mgHudScore.textContent = `점수: ${mg.score}점`;
+        mgHudExtra.textContent = bb.lastResult;
+        if (bb.swingAnim > 0) bb.swingAnim -= dt;
+
+        if (bb.phase === 'ready') {
+          bb.phaseTimer -= dt;
+          if (bb.phaseTimer <= 0) {
+            bb.phase = 'pitching';
+            bb.ballX = 10.0;
+            bb.ballY = 1.15;
+            bb.ballZ = 13.5;
+            bb.ballVz = 13.5;
+            bb.lastResult = '🔥 공이 날아옵니다! 지금 스윙!';
+          }
+        } else if (bb.phase === 'pitching') {
+          bb.ballZ += bb.ballVz * dt;
+          if (bb.ballZ > 27.5) {
+            bb.phase = 'result';
+            bb.phaseTimer = 1.2;
+            bb.pitchesLeft--;
+            bb.lastResult = '⚾ 스트라이크! 다음 투구 준비...';
+          }
+        } else if (bb.phase === 'hit') {
+          bb.ballX += bb.ballVx * dt;
+          bb.ballZ += bb.ballVz * dt;
+          bb.ballY += bb.ballVy * dt;
+          bb.ballVy -= 9.8 * dt;
+          if (bb.ballY <= 0.2) {
+            bb.ballY = 0.2;
+            bb.phase = 'result';
+            bb.phaseTimer = 1.4;
+          }
+        } else if (bb.phase === 'result') {
+          bb.phaseTimer -= dt;
+          if (bb.phaseTimer <= 0) {
+            if (bb.pitchesLeft <= 0) {
+              showToast(`🏆 홈런 더비 종료! 최종 점수: ${mg.score}점!`);
+              appendChatMessage('시스템', `⚾ 홈런 더비 종료! 최종 점수: ${mg.score}점`, 'sys');
+              startMinigame('free');
+            } else {
+              resetBaseballRound();
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================
+    // 9. 이동 & 시점 조작 컨트롤
+    // =========================================================
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = rect.width * 0.36;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      inputState.joyX = dx / maxR;
+      inputState.joyY = dy / maxR;
+    }
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    const resetJoystick = (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+      inputState.joyX = 0;
+      inputState.joyY = 0;
+    };
+    joyZone.addEventListener('pointerup', resetJoystick);
+    joyZone.addEventListener('pointercancel', resetJoystick);
+
+    const bindHoldBtn = (id, prop) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.setPointerCapture(e.pointerId);
+        inputState[prop] = true;
+      });
+      const release = () => { inputState[prop] = false; };
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+    };
+    bindHoldBtn('look-left', 'turnLeft');
+    bindHoldBtn('look-right', 'turnRight');
+    bindHoldBtn('move-up', 'up');
+    bindHoldBtn('move-down', 'down');
+    bindHoldBtn('move-left', 'left');
+    bindHoldBtn('move-right', 'right');
+
+    btnMgAction.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state.minigame.mode === 'soccer') beginSoccerCharge();
+      else if (state.minigame.mode === 'baseball') swingBaseballBat();
+    });
+    const endMgAction = () => {
+      if (state.minigame.mode === 'soccer') releaseSoccerShot();
+    };
+    btnMgAction.addEventListener('pointerup', endMgAction);
+    btnMgAction.addEventListener('pointercancel', endMgAction);
+
+    const btnSprint = document.getElementById('btn-sprint');
+    function updateSprintUI() {
+      btnSprint.classList.toggle('active', inputState.sprint);
+      btnSprint.textContent = inputState.sprint ? '🏃 달리기 ON' : '🚶 걷기 모드';
+    }
+    btnSprint.addEventListener('click', (e) => {
+      e.stopPropagation();
+      inputState.sprint = !inputState.sprint;
+      updateSprintUI();
+    });
+
+    const btnTpToggle = document.getElementById('btn-tp-toggle');
+    const tpMenu = document.getElementById('teleport-menu');
+    const btnMgToggle = document.getElementById('btn-mg-toggle');
+    const mgMenu = document.getElementById('minigame-menu');
+
+    btnTpToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mgMenu.classList.remove('open');
+      tpMenu.classList.toggle('open');
+    });
+
+    btnMgToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tpMenu.classList.remove('open');
+      mgMenu.classList.toggle('open');
+    });
+
+    document.querySelectorAll('.tp-item-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = btn.getAttribute('data-tp');
+        teleportTo(key);
+        tpMenu.classList.remove('open');
+      });
+    });
+
+    document.querySelectorAll('.mg-item-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mode = btn.getAttribute('data-mg');
+        startMinigame(mode);
+        mgMenu.classList.remove('open');
+      });
+    });
+
+    document.getElementById('btn-mg-exit').addEventListener('click', (e) => {
+      e.stopPropagation();
+      startMinigame('free');
+    });
+
+    document.querySelector('.map-card').addEventListener('click', (e) => {
+      e.stopPropagation();
+      mgMenu.classList.remove('open');
+      tpMenu.classList.toggle('open');
+    });
+
+    const btnFpv = document.getElementById('btn-fpv');
+    const btnTpv = document.getElementById('btn-tpv');
+    const crosshairEl = document.getElementById('crosshair');
+
+    function setCameraMode(mode) {
+      state.cameraMode = mode;
+      btnFpv.classList.toggle('active', mode === 'fpv');
+      btnTpv.classList.toggle('active', mode === 'tpv');
+      crosshairEl.style.display = mode === 'fpv' ? 'block' : 'none';
+    }
+
+    btnFpv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCameraMode('fpv');
+    });
+    btnTpv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCameraMode('tpv');
+    });
+
+    let dragPointerId = null;
+    let lastDragX = 0, lastDragY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      tpMenu.classList.remove('open');
+      mgMenu.classList.remove('open');
+      if (isChatFocused) chatInput.blur();
+      dragPointerId = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dragPointerId) return;
+      const dx = e.clientX - lastDragX;
+      const dy = e.clientY - lastDragY;
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+
+      state.player.yaw -= dx * 0.0042;
+      state.player.pitch = Math.max(-1.15, Math.min(1.15, state.player.pitch - dy * 0.0034));
+    });
+
+    const stopDrag = (e) => { if (e.pointerId === dragPointerId) dragPointerId = null; };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
+
+    window.addEventListener('keydown', (e) => {
+      if (isChatFocused || qrBackdrop.classList.contains('open')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'shift') {
+        inputState.sprint = true;
+        updateSprintUI();
+      }
+      if (k === 'v') {
+        setCameraMode(state.cameraMode === 'fpv' ? 'tpv' : 'fpv');
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.minigame.mode === 'soccer') beginSoccerCharge();
+        else if (state.minigame.mode === 'baseball') swingBaseballBat();
+      }
+      if (k === 'w' || k === 'arrowup') inputState.up = true;
+      if (k === 's' || k === 'arrowdown') inputState.down = true;
+      if (k === 'a') inputState.left = true;
+      if (k === 'd') inputState.right = true;
+      if (k === 'arrowleft' || k === 'q') inputState.turnLeft = true;
+      if (k === 'arrowright' || k === 'e') inputState.turnRight = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'shift') {
+        inputState.sprint = false;
+        updateSprintUI();
+      }
+      if (e.code === 'Space') {
+        if (state.minigame.mode === 'soccer') releaseSoccerShot();
+      }
+      if (k === 'w' || k === 'arrowup') inputState.up = false;
+      if (k === 's' || k === 'arrowdown') inputState.down = false;
+      if (k === 'a') inputState.left = false;
+      if (k === 'd') inputState.right = false;
+      if (k === 'arrowleft' || k === 'q') inputState.turnLeft = false;
+      if (k === 'arrowright' || k === 'e') inputState.turnRight = false;
+    });
+
+    // =========================================================
+    // 10. 이동 업데이트 & 메인 루프
+    // =========================================================
+    function updateMovement(dt) {
+      const p = state.player;
+      const turnSpeed = 2.15;
+      if (inputState.turnLeft) p.yaw += turnSpeed * dt;
+      if (inputState.turnRight) p.yaw -= turnSpeed * dt;
+
+      if (state.minigame.mode === 'baseball') return;
+
+      const fwdX = -Math.sin(p.yaw);
+      const fwdZ = -Math.cos(p.yaw);
+      const rightX = Math.cos(p.yaw);
+      const rightZ = -Math.sin(p.yaw);
+
+      let wishX = 0, wishZ = 0;
+      if (inputState.up) { wishX -= fwdX; wishZ -= fwdZ; }
+      if (inputState.down) { wishX += fwdX; wishZ += fwdZ; }
+      if (inputState.right) { wishX += rightX; wishZ += rightZ; }
+      if (inputState.left) { wishX -= rightX; wishZ -= rightZ; }
+      if (Math.abs(inputState.joyX) > 0.06 || Math.abs(inputState.joyY) > 0.06) {
+        wishX += rightX * inputState.joyX + fwdX * inputState.joyY;
+        wishZ += rightZ * inputState.joyX + fwdZ * inputState.joyY;
+      }
+
+      const activeSpeed = inputState.sprint ? MOVE_SPEED * 1.65 : MOVE_SPEED;
+      let targetVx = 0, targetVz = 0;
+      if (wishX !== 0 || wishZ !== 0) {
+        const len = Math.hypot(wishX, wishZ);
+        const throttle = Math.min(1.0, len);
+        targetVx = (wishX / len) * activeSpeed * throttle;
+        targetVz = (wishZ / len) * activeSpeed * throttle;
+      }
+
+      const blend = 1 - Math.exp(-18.0 * dt);
+      p.vx += (targetVx - p.vx) * blend;
+      p.vz += (targetVz - p.vz) * blend;
+
+      if (Math.hypot(p.vx, p.vz) < 0.02 && targetVx === 0 && targetVz === 0) {
+        p.vx = 0;
+        p.vz = 0;
+      }
+
+      const movedX = tryMoveEntity(p, p.x + p.vx * dt, p.z);
+      const movedZ = tryMoveEntity(p, p.x, p.z + p.vz * dt);
+      if (!movedX) p.vx = 0;
+      if (!movedZ) p.vz = 0;
+
+      const actualSpeed = Math.hypot(p.vx, p.vz);
+      const speedRatio = Math.min(1.0, actualSpeed / MOVE_SPEED);
+      p.gaitBlend += (speedRatio - p.gaitBlend) * (1 - Math.exp(-12.0 * dt));
+      if (p.gaitBlend > 0.02) {
+        p.gaitPhase += dt * (8.5 + speedRatio * 4.5);
+      }
+      p.bobY = -Math.abs(Math.cos(p.gaitPhase)) * 0.022 * p.gaitBlend;
+      p.swayX = Math.sin(p.gaitPhase) * 0.015 * p.gaitBlend;
+
+      if (p.y >= 10.2) state.currentFloor = 4;
+      else if (p.y >= 6.2) state.currentFloor = 3;
+      else if (p.y >= 2.2) state.currentFloor = 2;
+      else state.currentFloor = 1;
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateMovement(dt);
+      updateMinigamesAndNpcs(dt);
+      buildMultiFloorWorld();
+      drawMinimap();
+
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = function () {
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
